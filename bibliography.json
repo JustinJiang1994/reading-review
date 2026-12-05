@@ -1,0 +1,631 @@
+{
+  "marks": {
+    "displayAuthor": "霍華德・馬克斯",
+    "publisher": "中信出版集团",
+    "year": 2019,
+    "isbn": "9787521700602",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=23b32190718129b023bebda",
+    "match": "reference",
+    "coverFile": "covers/marks.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/32/25242032/s_25242032.jpg"
+  },
+  "note-2": {
+    "displayAuthor": "安妮·杜克",
+    "publisher": "中信出版集团",
+    "year": 2022,
+    "isbn": "9787521734591",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=77e326b072922e9177e6cb1",
+    "match": "catalog",
+    "coverFile": "covers/note-2.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/12/YueWen_43134609/s_YueWen_43134609.jpg"
+  },
+  "note-3": {
+    "displayAuthor": "安妮·杜克",
+    "publisher": "中信出版集团",
+    "year": 2019,
+    "isbn": "9787508696492",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=bcd32780716aecfebcd2b7b",
+    "match": "catalog",
+    "coverFile": "covers/note-3.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/702/23784702/s_23784702.jpg"
+  },
+  "note-4": {
+    "displayAuthor": "史蒂芬·列维特 史蒂芬·都伯纳",
+    "publisher": "中信出版集团",
+    "year": 2021,
+    "isbn": "9787521731538",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=ba632f80726c1884ba65117",
+    "match": "catalog",
+    "edition": "第二版",
+    "coverFile": "covers/note-4.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/63/YueWen_40638596/s_YueWen_40638596.jpg"
+  },
+  "note-5": {
+    "displayAuthor": "史蒂芬·柯维 罗杰·梅里尔 丽贝卡·梅里尔",
+    "publisher": "中国青年出版社",
+    "year": 2016,
+    "isbn": "9787515344119",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=f523268071f8f0faf52b806",
+    "match": "catalog",
+    "coverFile": "covers/note-5.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/57/yuewen_33091834/s_yuewen_330918341686208943.jpg"
+  },
+  "note-6": {
+    "displayAuthor": "阿什利·万斯",
+    "publisher": "中信出版集团",
+    "year": 2016,
+    "isbn": "9787508660455",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=bc8328d05c7270bc82b6cb2",
+    "match": "catalog",
+    "coverFile": "covers/note-6.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/728/815728/s_815728.jpg"
+  },
+  "note-7": {
+    "displayAuthor": "罗伯特·席勒",
+    "publisher": "中信出版集团",
+    "year": 2020,
+    "isbn": "9787521720105",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=f373206071f9ad2bf37988e",
+    "match": "reference",
+    "coverFile": "covers/note-7.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/71/YueWen_33140011/s_YueWen_33140011.jpg"
+  },
+  "note-8": {
+    "displayAuthor": "特里·史密斯",
+    "publisher": "中国青年出版社",
+    "year": 2022,
+    "isbn": "9787515365619",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=1d0327c0813ab71c3g0183f9",
+    "match": "catalog",
+    "coverFile": "covers/note-8.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/6/cpplatform_6vglf4vgls61jxcnabz16j/s_cpplatform_6vglf4vgls61jxcnabz16j1734081958.jpg"
+  },
+  "note-9": {
+    "displayAuthor": "史蒂芬·列维特 史蒂芬·都伯纳",
+    "publisher": "中信出版集团",
+    "year": 2021,
+    "isbn": "9787521731446",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=88432de0726c1886884ee7d",
+    "match": "catalog",
+    "edition": "第二版",
+    "coverFile": "covers/note-9.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/65/YueWen_40638598/s_YueWen_40638598.jpg"
+  },
+  "note-10": {
+    "displayAuthor": "洛克菲勒",
+    "publisher": "安徽人民出版社",
+    "year": 2012,
+    "isbn": "9787212048174",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=3e83280052c5e53e87bf453",
+    "match": "catalog",
+    "coverFile": "covers/note-10.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/29/YueWen_181733/s_YueWen_181733.jpg"
+  },
+  "note-11": {
+    "displayAuthor": "瑞·达利欧",
+    "publisher": "中信出版集团",
+    "year": 2018,
+    "isbn": "9787508684031",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=848324405e0fe08483ab6a4",
+    "match": "catalog",
+    "coverFile": "covers/note-11.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/23/YueWen_921568/s_YueWen_921568.jpg"
+  },
+  "note-12": {
+    "displayAuthor": "杨天南",
+    "publisher": "机械工业出版社",
+    "year": 2018,
+    "isbn": "9787111592242",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=2ef32f705e2c012ef278491",
+    "match": "catalog",
+    "edition": "第 2 版",
+    "coverFile": "covers/note-12.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/83/YueWen_928769/s_YueWen_928769.jpg"
+  },
+  "note-13": {
+    "displayAuthor": "渔阳",
+    "publisher": "中国人民大学出版社",
+    "year": 2011,
+    "isbn": "9787300132440",
+    "catalogUrl": "https://opac.uibe.edu.cn/opac/book/0699d539af7c05f4113990844a3a9ca7",
+    "match": "reference",
+    "coverFile": "covers/note-13.png",
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/730/730013244.jpg"
+  },
+  "note-15": {
+    "displayAuthor": "威廉·彼得·汉密尔顿",
+    "publisher": "天津社会科学院出版社",
+    "year": 2012,
+    "isbn": "9787806887189",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=b7332e6059886db730aee44",
+    "match": "catalog",
+    "coverFile": "covers/note-15.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/96/YueWen_624749/s_YueWen_624749.jpg"
+  },
+  "note-16": {
+    "displayAuthor": "凌波",
+    "publisher": "北京联合出版公司",
+    "year": 2019,
+    "isbn": "9787559630902",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=86e32300718e765e86eb1d5",
+    "match": "catalog",
+    "coverFile": "covers/note-16.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/630/26113630/s_26113630.jpg"
+  },
+  "note-17": {
+    "displayAuthor": "凌波",
+    "publisher": "北京联合出版公司",
+    "year": 2022,
+    "isbn": "9787559664099",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=4a6324c0813ab7376g0166e1",
+    "match": "catalog",
+    "coverFile": "covers/note-17.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/69/cpPlatform_hwXYDFDXDWuxCDXQ57w2Nq/s_cpPlatform_hwXYDFDXDWuxCDXQ57w2Nq.jpg"
+  },
+  "note-18": {
+    "displayAuthor": "凌波",
+    "publisher": "中国友谊出版公司",
+    "year": 2021,
+    "isbn": "9787201171135",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=0d732130726164210d77fa8",
+    "match": "catalog",
+    "coverFile": "covers/note-18.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/39/YueWen_39937057/s_YueWen_39937057.jpg"
+  },
+  "note-19": {
+    "displayAuthor": "凌波",
+    "publisher": "中华工商联合出版社",
+    "year": 2015,
+    "isbn": "9787515810041",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=9ab3240059cb479abb2f6b7",
+    "match": "catalog",
+    "edition": "升級版",
+    "coverFile": "covers/note-19.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/863/641863/s_641863.jpg"
+  },
+  "note-20": {
+    "displayAuthor": "理查德·威科夫 杰西·利弗莫尔",
+    "publisher": "中国青年出版社",
+    "year": 2017,
+    "isbn": "9787515342856",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=608320f071f8f058608ced0",
+    "match": "catalog",
+    "coverFile": "covers/note-20.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/672/33091672/s_33091672.jpg"
+  },
+  "note-21": {
+    "displayAuthor": "凌波",
+    "publisher": "北京联合出版公司",
+    "year": 2019,
+    "isbn": "9787559630575",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=09532c90718e768f0954ee2",
+    "match": "reference",
+    "coverFile": "covers/note-21.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/49/YueWen_26113679/s_YueWen_26113679.jpg"
+  },
+  "note-22": {
+    "displayAuthor": "Mark Minervini",
+    "publisher": "电子工业出版社",
+    "year": 2018,
+    "isbn": "9787121335778",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=b7532ef0716ce8dbb75db67",
+    "match": "catalog",
+    "coverFile": "covers/note-22.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/44/YueWen_23914715/s_YueWen_23914715.jpg"
+  },
+  "note-23": {
+    "displayAuthor": "张延昆",
+    "publisher": "机械工业出版社",
+    "year": 2019,
+    "isbn": "9787111621317",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=c54324a071f639a8c5451ac",
+    "match": "catalog",
+    "coverFile": "covers/note-23.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/832/32913832/s_32913832.jpg"
+  },
+  "note-24": {
+    "displayAuthor": "安迪·格鲁夫",
+    "publisher": "中信出版集团",
+    "year": 2014,
+    "isbn": "9787508643779",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=faf32320597c65faf1d56e6",
+    "match": "reference",
+    "coverFile": "covers/note-24.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/669/621669/s_621669.jpg"
+  },
+  "note-25": {
+    "displayAuthor": "戴尔·卡耐基",
+    "publisher": "中国华侨出版社",
+    "year": 2011,
+    "isbn": "9787511317223",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=21732a60813ab67beg0166d6",
+    "match": "catalog",
+    "coverFile": "covers/note-25.jpg",
+    "coverSource": "https://rescdn.qqmail.com/weread/cover/186/3300003186/s_3300003186.jpg"
+  },
+  "note-26": {
+    "displayAuthor": "史蒂芬·柯维",
+    "publisher": "中国青年出版社",
+    "year": 2020,
+    "isbn": "9787515360430",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=56d325907203e8a856def7f",
+    "match": "catalog",
+    "edition": "30 週年紀念增訂版",
+    "coverFile": "covers/note-26.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/600/33810600/s_33810600.jpg"
+  },
+  "note-27": {
+    "displayAuthor": "乔尔·格林布拉特",
+    "publisher": "中信出版集团",
+    "year": 2016,
+    "isbn": "9787508639635",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=e7532aa0716aecf6e75ea51",
+    "match": "catalog",
+    "coverFile": "covers/note-27.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/55/YueWen_23784694/s_YueWen_23784694.jpg"
+  },
+  "note-28": {
+    "displayAuthor": "华生",
+    "publisher": "中央编译出版社",
+    "year": 2012,
+    "isbn": "9787511711755",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=bd4321705c4417bd467d4f0",
+    "match": "catalog",
+    "coverFile": "covers/note-28.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/863/803863/s_803863.jpg"
+  },
+  "note-29": {
+    "displayAuthor": "乔治·克拉森",
+    "publisher": "四川人民出版社",
+    "year": 2017,
+    "isbn": "9787220103711",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=b1c322a05c44d8b1c37e908",
+    "match": "catalog",
+    "coverFile": "covers/note-29.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/56/804056/s_804056.jpg"
+  },
+  "note-30": {
+    "displayAuthor": "拿破仑·希尔",
+    "publisher": "天津社会科学院出版社",
+    "year": 2008,
+    "isbn": "9787806883723",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=0cc32c40599ab00cc3b986f",
+    "match": "catalog",
+    "coverFile": "covers/note-30.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/1/YueWen_629424/s_YueWen_629424.jpg"
+  },
+  "note-31": {
+    "displayAuthor": "毕蓝",
+    "publisher": "九州出版社",
+    "year": 2018,
+    "isbn": "9787510863813",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=3d932ab0715927f63d9e7cd",
+    "match": "catalog",
+    "coverFile": "covers/note-31.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/150/22620150/s_22620150.jpg"
+  },
+  "note-32": {
+    "displayAuthor": "凌波",
+    "publisher": "天津人民出版社",
+    "year": 2021,
+    "isbn": "9787201171043",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=a8e32ef07261641ca8e31ea",
+    "match": "catalog",
+    "coverFile": "covers/note-32.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/52/39937052/s_39937052.jpg"
+  },
+  "note-33": {
+    "displayAuthor": "毛姆",
+    "publisher": "译林出版社",
+    "year": 2016,
+    "isbn": "9787544765107",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=09732b40718bf6500978c37",
+    "match": "catalog",
+    "coverFile": "covers/note-33.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/75/YueWen_25949776/s_YueWen_25949776.jpg"
+  },
+  "note-34": {
+    "displayAuthor": "张居营",
+    "publisher": "中信出版集团",
+    "year": 2019,
+    "isbn": "9787521701562",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=861320907186fbcb861428a",
+    "match": "catalog",
+    "coverFile": "covers/note-34.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/8/YueWen_25623499/s_YueWen_25623499.jpg"
+  },
+  "note-35": {
+    "displayAuthor": "埃德温·勒菲弗",
+    "publisher": "中华工商联合出版社",
+    "year": 2017,
+    "isbn": "9787515820903",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=1b5325907159cacc1b5e0e1",
+    "match": "catalog",
+    "coverFile": "covers/note-35.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/2/YueWen_22661836/s_YueWen_22661836.jpg"
+  },
+  "note-36": {
+    "displayAuthor": "霍华德·马克斯",
+    "publisher": "中信出版集团",
+    "year": 2019,
+    "isbn": "9787508699141",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=af132b10717c563aaf1555f",
+    "match": "catalog",
+    "coverFile": "covers/note-36.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/16/YueWen_24925754/s_YueWen_24925754.jpg"
+  },
+  "note-37": {
+    "displayAuthor": "张冀 杨忠恕",
+    "publisher": "九州出版社",
+    "year": 2021,
+    "isbn": "9787510898594",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=0c1328d0722031880c1d25c",
+    "match": "catalog",
+    "coverFile": "covers/note-37.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/18/YueWen_35664264/s_YueWen_35664264.jpg"
+  },
+  "note-38": {
+    "displayAuthor": "卡罗尔·德韦克",
+    "publisher": "江西人民出版社",
+    "year": 2017,
+    "isbn": "9787210096528",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=b0e327605df8bab0e873984",
+    "match": "catalog",
+    "edition": "全新修訂版",
+    "coverFile": "covers/note-38.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/59/YueWen_915642/s_YueWen_915642.jpg"
+  },
+  "note-39": {
+    "displayAuthor": "岸见一郎 古贺史健",
+    "publisher": "机械工业出版社",
+    "year": 2017,
+    "isbn": "9787111495482",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=8b9329607186dc198b9bdab",
+    "match": "catalog",
+    "coverFile": "covers/note-39.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/385/25615385/s_25615385.jpg"
+  },
+  "note-40": {
+    "displayAuthor": "纳西姆·尼古拉斯·塔勒布",
+    "publisher": "中信出版集团",
+    "year": 2012,
+    "isbn": "9787508633749",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=7d9327605e10bf7d9560267",
+    "match": "catalog",
+    "coverFile": "covers/note-40.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/31/YueWen_921791/s_YueWen_921791.jpg"
+  },
+  "note-41": {
+    "displayAuthor": "米歇·戴斯玛克特",
+    "publisher": "作家出版社",
+    "year": 2018,
+    "isbn": "9787521200836",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=bb632e30717f8df2bb6a645",
+    "match": "catalog",
+    "coverFile": "covers/note-41.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/41/yuewen_25136626/s_yuewen_251366261700240700.jpg"
+  },
+  "note-42": {
+    "displayAuthor": "纳西姆·尼古拉斯·塔勒布",
+    "publisher": "中信出版集团",
+    "year": 2011,
+    "isbn": "9787508630304",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=61732a2058c216617936f61",
+    "match": "catalog",
+    "coverFile": "covers/note-42.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/974/573974/s_573974.jpg"
+  },
+  "note-43": {
+    "displayAuthor": "银行螺丝钉",
+    "publisher": "中信出版集团",
+    "year": 2019,
+    "isbn": "9787521709971",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=49d32d20719997e949dba3b",
+    "match": "catalog",
+    "coverFile": "covers/note-43.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/24/YueWen_26843113/s_YueWen_26843113.jpg"
+  },
+  "note-44": {
+    "displayAuthor": "陈磊·半小时漫画团队",
+    "publisher": "海南出版社",
+    "year": 2020,
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=04932040719656cc0493372",
+    "match": "catalog",
+    "edition": "全 4 冊",
+    "coverFile": "covers/note-44.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/46/YueWen_26629836/s_YueWen_26629836.jpg"
+  },
+  "note-45": {
+    "displayAuthor": "张磊",
+    "publisher": "浙江教育出版社",
+    "year": 2020,
+    "isbn": "9787572201882",
+    "catalogUrl": "https://opac.lib.uibe.edu.cn/opac/book/c8e4aa64ee74e445a988207f1d20907b",
+    "match": "catalog",
+    "coverFile": "covers/note-45.jpg",
+    "coverSource": "https://img6.xinhuashudian.com/images/2022/01/24/561a825c-29d2-47c1-8912-c8c7fa1607bd.jpg"
+  },
+  "note-46": {
+    "displayAuthor": "丹尼尔·戈尔曼",
+    "publisher": "中信出版集团",
+    "year": 2010,
+    "isbn": "9787508622361",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=69632d20597c6d6963b501b",
+    "match": "catalog",
+    "coverFile": "covers/note-46.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/677/621677/s_621677.jpg"
+  },
+  "note-47": {
+    "displayAuthor": "罗伯特·清崎 莎伦·莱希特",
+    "publisher": "四川人民出版社",
+    "year": 2017,
+    "isbn": "9787220102950",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=1f5322605bfe8f1f5105803",
+    "match": "reference",
+    "coverFile": "covers/note-47.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/72/YueWen_786063/s_YueWen_786063.jpg"
+  },
+  "note-48": {
+    "displayAuthor": "阿比吉特·班纳吉 埃斯特·迪弗洛",
+    "publisher": "中信出版集团",
+    "year": 2018,
+    "isbn": "9787508687216",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=9b932ce071726c119b94961",
+    "match": "catalog",
+    "edition": "修訂版",
+    "coverFile": "covers/note-48.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/80/YueWen_24275985/s_YueWen_24275985.jpg"
+  },
+  "note-49": {
+    "displayAuthor": "周岭",
+    "publisher": "人民邮电出版社",
+    "year": 2020,
+    "isbn": "9787115543424",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=6a732ce07201202c6a7b30a",
+    "match": "catalog",
+    "coverFile": "covers/note-49.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/86/YueWen_33628204/s_YueWen_33628204.jpg"
+  },
+  "note-50": {
+    "displayAuthor": "妇幼健康研究会",
+    "publisher": "人民卫生出版社",
+    "year": 2014,
+    "isbn": "9787117198516",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=18d32d50719e160b18d103c",
+    "match": "catalog",
+    "coverFile": "covers/note-50.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/547/27137547/s_27137547.jpg"
+  },
+  "note-52": {
+    "displayAuthor": "凯利·麦格尼格尔",
+    "publisher": "印刷工业出版社",
+    "year": 2012,
+    "isbn": "9787514205039",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=d2f32b705cc7f2d2ff135f6",
+    "match": "catalog",
+    "coverFile": "covers/note-52.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/9/YueWen_837618/s_YueWen_837618.jpg"
+  },
+  "note-53": {
+    "displayAuthor": "吴晓波",
+    "publisher": "浙江大学出版社",
+    "year": 2017,
+    "isbn": "9787308164207",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=51732ec05699575171090a9",
+    "match": "catalog",
+    "coverFile": "covers/note-53.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/63/YueWen_432471/s_YueWen_432471.jpg"
+  },
+  "note-54": {
+    "displayAuthor": "铃木敏文",
+    "publisher": "江苏文艺出版社",
+    "year": 2014,
+    "isbn": "9787539977645",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=11032a1058990c110e3b83e",
+    "match": "reference",
+    "coverFile": "covers/note-54.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/32/YueWen_563468/s_YueWen_563468.jpg"
+  },
+  "note-55": {
+    "displayAuthor": "马尔科姆·格拉德威尔",
+    "publisher": "中信出版集团",
+    "year": 2009,
+    "isbn": "9787508615820",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=0bf3249059b4820bf356b06",
+    "match": "reference",
+    "coverFile": "covers/note-55.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/34/636034/s_636034.jpg"
+  },
+  "note-56": {
+    "displayAuthor": "阿里巴巴集团",
+    "publisher": "红旗出版社",
+    "year": 2017,
+    "isbn": "9787505139121",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=54232f105d149b5421c6006",
+    "match": "catalog",
+    "coverFile": "covers/note-56.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/47/YueWen_857243/s_YueWen_857243.jpg"
+  },
+  "note-57": {
+    "displayAuthor": "季凯帆",
+    "publisher": "中国经济出版社",
+    "year": 2018,
+    "isbn": "9787513653251",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=213325907198b82a213eb72",
+    "match": "catalog",
+    "edition": "修訂版",
+    "coverFile": "covers/note-57.jpg",
+    "coverSource": "https://wfqqreader-1252317822.image.myqcloud.com/cover/834/26785834/s_26785834.jpg"
+  },
+  "note-58": {
+    "displayAuthor": "邱国鹭",
+    "publisher": "中国人民大学出版社",
+    "year": 2014,
+    "isbn": "9787300196237",
+    "catalogUrl": "https://www.thatbear.cn/book/the-simple-things-in-investment?from=lianganxinhua",
+    "match": "reference",
+    "coverFile": "covers/note-58.jpg",
+    "coverSource": "https://pic.arkread.com/cover/ebook/f/31196858.1653696363.jpg!cover_default.jpg"
+  },
+  "note-59": {
+    "displayAuthor": "李诞",
+    "publisher": "成都文艺出版社",
+    "year": 2018,
+    "isbn": "9787541151460",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=8f1328a0716a30768f18358",
+    "match": "catalog",
+    "coverFile": "covers/note-59.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/76/YueWen_23736438/s_YueWen_23736438.jpg"
+  },
+  "note-60": {
+    "displayAuthor": "罗伯特·清崎",
+    "publisher": "四川人民出版社",
+    "year": 2017,
+    "isbn": "9787220102912",
+    "catalogUrl": "https://e.dangdang.com/products/1900724085.html",
+    "match": "catalog",
+    "edition": "20 週年修訂版",
+    "coverFile": "covers/note-60.jpg",
+    "coverSource": "https://platform-permanent.ddimg.cn/pt-media-info-soa-resource/digital/product/40/85/1900724085_ii_cover.jpg?version=b1596449-709b-430a-b30f-e6f2cb7a9c32"
+  },
+  "note-61": {
+    "displayAuthor": "罗伯特·清崎 莎伦·莱希特",
+    "publisher": "四川人民出版社",
+    "year": 2017,
+    "isbn": "9787220102981",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=56632a305c44cf56687271e",
+    "match": "catalog",
+    "coverFile": "covers/note-61.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/99/YueWen_804047/s_YueWen_804047.jpg"
+  },
+  "note-62": {
+    "displayAuthor": "安德斯·艾利克森 罗伯特·普尔",
+    "publisher": "机械工业出版社",
+    "year": 2016,
+    "isbn": "9787111551287",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=2e932c005cdec82e9a0e3e8",
+    "match": "catalog",
+    "coverFile": "covers/note-62.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/95/YueWen_843464/s_YueWen_843464.jpg"
+  },
+  "note-63": {
+    "displayAuthor": "刘润",
+    "publisher": "机械工业出版社",
+    "year": 2021,
+    "isbn": "9787111691020",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=73132fa0813ab6b0ag012a5b",
+    "match": "catalog",
+    "coverFile": "covers/note-63.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/22/3300011622/s_3300011622.jpg"
+  },
+  "note-64": {
+    "displayAuthor": "望京博格",
+    "publisher": "机械工业出版社",
+    "year": 2019,
+    "isbn": "9787111643081",
+    "catalogUrl": "https://weread.qq.com/book-detail?type=1&v=c41328b071db38eac417d11",
+    "match": "catalog",
+    "coverFile": "covers/note-64.jpg",
+    "coverSource": "https://cdn.weread.qq.com/weread/cover/55/YueWen_31144170/s_YueWen_31144170.jpg"
+  }
+}

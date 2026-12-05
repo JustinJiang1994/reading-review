@@ -1,0 +1,204 @@
+const {books} = JSON.parse(document.querySelector('#book').textContent);
+const booksById = new Map(books.map(book => [book.id, book]));
+const booksByAuthor = new Map();
+for (const book of books) {
+  for (const author of book.metadata.authors) {
+    if (!booksByAuthor.has(author)) booksByAuthor.set(author, []);
+    booksByAuthor.get(author).push(book);
+  }
+}
+const authorHash = author => '#author/' + encodeURIComponent(author);
+function decodeAuthor(parameter) {
+  try { return decodeURIComponent(parameter || ''); } catch { return ''; }
+}
+const categories = [...new Set(books.map(book => book.metadata.category))];
+const chapterList = document.querySelector('#chapter-list');
+const toc = document.querySelector('#toc');
+let activeBook, sections, topics, metadata;
+const bookHash = (route, book = activeBook) => '#book/' + book.id + '/' + route;
+function parseHash(hash) {
+  const parts = hash.slice(1).split('/');
+  if (parts[0] === 'book') return {book: booksById.get(parts[1]), parts: parts.slice(2)};
+  return {book: books[0], parts};
+}
+const content = document.querySelector('#content');
+const rail = document.querySelector('#rail');
+const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const chapterLink = index => '<a href="' + bookHash('chapter/' + index) + '">' + escape(sections[index].title) + '</a>';
+const conceptLink = index => '<a href="' + bookHash('concept/' + index) + '">' + escape(topics[index][0]) + '</a>';
+const preview = document.querySelector('#link-preview');
+const highlightLink = (chapter, index) => '<a href="' + bookHash('chapter/' + chapter + '/highlight/' + index) + '">第 ' + (index + 1) + ' 則</a>';
+
+function showPreview(link) {
+  const {book, parts: [route, param, segment, quote]} = parseHash(link.hash);
+  const chapter = book?.sections[Number(param)];
+  const topic = Object.values(book?.concepts ?? {})[Number(param)];
+  if (route === 'chapter' && chapter) {
+    preview.textContent = segment === 'highlight' ? chapter.highlights[Number(quote)] : chapter.summary;
+  } else if (route === 'concept' && topic) {
+    preview.textContent = topic;
+  } else if (route === 'author') {
+    preview.textContent = booksByAuthor.get(decodeAuthor(param))
+      ?.map(item => item.metadata.displayTitle).join('、') || '';
+  } else if (route === 'home' && book) {
+    preview.textContent = [book.metadata.displayAuthor, book.metadata.category,
+      book.sections[0].summary].filter(Boolean).join(' · ');
+  } else {
+    return;
+  }
+  if (!preview.textContent) return;
+  preview.hidden = false;
+  link.setAttribute('aria-describedby', 'link-preview');
+  const rect = link.getBoundingClientRect();
+  preview.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - preview.offsetWidth - 8)) + 'px';
+  const below = rect.bottom + 8;
+  preview.style.top = (below + preview.offsetHeight < window.innerHeight
+    ? below : Math.max(8, rect.top - preview.offsetHeight - 8)) + 'px';
+}
+function hidePreview(link) {
+  preview.hidden = true;
+  link?.removeAttribute('aria-describedby');
+}
+for (const [show, hide] of [['mouseover', 'mouseout'], ['focusin', 'focusout']]) {
+  document.addEventListener(show, event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && !link.contains(event.relatedTarget)) showPreview(link);
+  });
+  document.addEventListener(hide, event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && !link.contains(event.relatedTarget)) hidePreview(link);
+  });
+}
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') hidePreview(document.activeElement);
+});
+window.addEventListener('scroll', () => hidePreview(), {passive:true});
+function bookCover(book) {
+  const info = book.metadata;
+  return '<div class="book-cover' + (info.coverFile ? ' has-cover' : '') + '" aria-hidden="true">' +
+    (info.coverFile ? '<img src="' + escape(info.coverFile) + '" alt="" loading="lazy" decoding="async">' : '') +
+    '<span>' + escape(info.displayTitle) + '</span></div>';
+}
+function bookDetails(info) {
+  const publication = [info.publisher, info.year && info.year + ' 年', info.edition].filter(Boolean).join(' · ');
+  const authors = info.authors.map(author =>
+    '<a href="' + authorHash(author) + '">' + escape(author) + '</a>').join('、');
+  return (authors ? '<p>' + authors + '</p>' : '') +
+    (publication ? '<p class="meta">' + escape(publication) + '</p>' : '');
+}
+document.addEventListener('error', event => {
+  if (event.target.matches?.('.book-cover img')) event.target.parentElement.classList.remove('has-cover');
+}, true);
+function bookShelf(items, authorPage = false) {
+  return '<div class="shelf">' + items.map(book => {
+    const info = book.metadata;
+    return '<article class="book-card">' + bookCover(book) + '<div><h3><a href="' +
+      bookHash('home', book) + '">' + escape(info.displayTitle) + '</a></h3>' +
+      bookDetails(info) + '<p class="meta">' + escape(info.category) + ' · ' +
+      (info.chapterCount || info.sectionCount) + ' 節 · ' + info.highlightCount + ' 則劃線</p>' +
+      (authorPage ? '<p><a href="' + bookHash('chapters', book) + '">查看章節筆記</a></p>' : '') +
+      '</div></article>';
+  }).join('') + '</div>';
+}
+function popularHighlights(chapter) {
+  if (chapter.sourceLabel && chapter.sourceLabel !== '原始劃線') return '';
+  const items = chapter.popularHighlights;
+  const body = items?.length
+    ? items.map(item => '<blockquote lang="zh-Hans">' + escape(item.text) + '</blockquote>' +
+        (Number.isInteger(item.count) ? '<p class="meta">' + item.count.toLocaleString('zh-Hant') + ' 人劃線</p>' : '')).join('')
+    : '<p class="meta">' + (items ? '這一章目前沒有可顯示的熱門劃線。' : '這一章尚未匯入熱門劃線。') + '</p>';
+  return '<article aria-labelledby="popular-title"><h3 id="popular-title">微信讀書熱門劃線</h3>' + body + '</article>';
+}
+function render() {
+  const state = parseHash(location.hash || '#library');
+  const [requestedRoute, parameter, segment, quote] = state.parts;
+  const route = state.book ? requestedRoute : 'library';
+  activeBook = state.book || books[0];
+  ({sections, metadata} = activeBook);
+  topics = Object.entries(activeBook.concepts);
+  const onShelf = route === 'library' || route === 'author';
+  const author = route === 'author' ? decodeAuthor(parameter) : '';
+  toc.hidden = onShelf;
+  rail.hidden = onShelf || !topics.length;
+  chapterList.innerHTML = toc.hidden ? '' : sections.map((_, index) => chapterLink(index)).join('');
+  for (const link of document.querySelectorAll('header [data-mode]')) {
+    if (link.dataset.mode === 'library') continue;
+    link.hidden = toc.hidden || (link.dataset.mode === 'concepts' && !topics.length);
+    link.href = bookHash(link.dataset.mode);
+  }
+  document.title = (onShelf ? author || '書架' : metadata.displayTitle) + '｜讀書複習';
+  hidePreview();
+  const index = Number(parameter);
+  let body;
+  switch (route) {
+    case 'chapter': {
+      const chapter = sections[index];
+      if (!chapter) break;
+      const original = chapter.highlights.map((text, i) => '<blockquote tabindex="-1" id="highlight-' + i + '" lang="zh-Hans">' + escape(text) + '</blockquote>').join('');
+      body = '<h2>' + escape(chapter.title) + '</h2><article><p class="meta">' + escape(chapter.summaryLabel || '複習摘要') + '</p><p>' + escape(chapter.summary) + '</p><p class="refs">對應' + escape(chapter.sourceLabel || '原始劃線') + ' ' + chapter.references.map(ref => highlightLink(index, ref)).join(' ') + '</p><div class="tags">' + chapter.concepts.map(conceptLink).join('') + '</div></article><article><section aria-labelledby="highlights-title"><h3 id="highlights-title">' + escape(chapter.sourceLabel || '原始劃線') + '（' + chapter.highlights.length + ' 則）</h3>' + original + '</section></article>' + popularHighlights(chapter) + '<div class="jump">' + (index > 0 ? chapterLink(index-1) : '') + (index < sections.length-1 ? chapterLink(index+1) : '') + '</div>';
+      break;
+    }
+    case 'chapters':
+      body = '<h2>按章閱讀</h2><nav class="grid chapter-grid" aria-label="選擇章節">' +
+        sections.map((_, i) => chapterLink(i)).join('') + '</nav>';
+      break;
+    case 'concepts':
+      body = '<h2>概念索引</h2><div class="grid">' + topics.map(([name, description], i) => '<article><h3>' + conceptLink(i) + '</h3><p>' + escape(description) + '</p></article>').join('') + '</div>';
+      break;
+    case 'concept':
+      if (topics[index]) {
+        const [name, description] = topics[index];
+        body = '<h2>' + escape(name) + '</h2><p class="intro">' + escape(description) + '</p>' + sections.map((chapter, i) => chapter.concepts.includes(index) ? '<article><h3>' + chapterLink(i) + '</h3><p>' + escape(chapter.summary) + '</p></article>' : '').join('');
+      }
+      break;
+    case 'author': {
+      const works = booksByAuthor.get(author) || [];
+      body = '<p><a href="#library">返回書架</a></p><h2>' + escape(author || '作者') + '</h2>' +
+        (works.length ? '<p class="intro">' + works.length + ' 本書的讀書筆記</p>' + bookShelf(works, true) :
+          '<p>書架上沒有這位作者的筆記。</p>');
+      break;
+    }
+    case 'library': {
+      const selectedCategory = categories.find((_, i) => String(i) === parameter)
+        || (parameter === 'category' ? books[0].metadata.category : '');
+      const menu = ['全部', ...categories].map((label, i) =>
+        '<a href="#library' + (i ? '/' + (i - 1) : '') + '"' +
+        ((selectedCategory || '全部') === label ? ' aria-current="page"' : '') + '>' + escape(label) + '</a>').join('');
+      const visibleBooks = books.filter(book => !selectedCategory || book.metadata.category === selectedCategory);
+      body = '<h2>書架</h2><nav class="shelf-filters" aria-label="書籍分類">' + menu + '</nav><h3 class="section-heading">' +
+        escape(selectedCategory || '全部書籍') + '（' + visibleBooks.length + ' 本）</h3>' + bookShelf(visibleBooks);
+      break;
+    }
+  }
+  if (!body) {
+    const first = activeBook.id === 'marks' ? 2 : 0;
+    const review = topics.length
+      ? '<div class="grid">' + topics.slice(0, 3).map(([_, description], i) =>
+        '<section class="card"><h3>' + conceptLink(i) + '</h3><p>' + escape(description) + '</p></section>').join('') + '</div>'
+      : sections.filter(section => !section.sourceLabel || section.sourceLabel === '原始劃線').slice(0, 3)
+        .map(section => '<article><h3>' + chapterLink(sections.indexOf(section)) + '</h3><p>' + escape(section.summary) + '</p></article>').join('');
+    body = '<section class="hero book-hero">' + bookCover(activeBook) + '<div><h1>' +
+      escape(metadata.displayTitle) + '</h1>' + bookDetails(metadata) + '<div class="actions"><a class="button primary" href="' +
+      bookHash('chapter/' + first) + '">開始閱讀</a></div></div></section><h3 class="section-heading">' +
+      (topics.length ? '三分鐘複習' : '重點節錄') + '</h3>' + review;
+  }
+  content.innerHTML = body;
+  const related = route === 'chapter' && sections[index] ? sections[index].concepts : topics.map((_, i) => i);
+  rail.innerHTML = '<h3>' + (route === 'chapter' ? '本章概念' : '跨章概念') + '</h3>' + related.map(conceptLink).join('');
+
+  const mode = {author:'library',chapter:'chapters',concept:'concepts'}[route] || route || 'home';
+  document.querySelectorAll('[data-mode], #chapter-list a').forEach(link => {
+    if (link.dataset.mode === mode || (route === 'chapter' && link.hash === bookHash('chapter/' + index))) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  const target = route === 'chapter' && segment === 'highlight' && /^\d+$/.test(quote)
+    ? document.getElementById('highlight-' + quote) : null;
+  if (target) {
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  } else {
+    window.scrollTo(0,0);
+  }
+}
+window.addEventListener('hashchange', render);
+render();

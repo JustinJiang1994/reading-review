@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>讀書複習</title>
+<style>
+/* STYLES */
+</style>
+</head>
+<body>
+<header>
+<div class="topbar"><a class="brand" href="#library">讀書複習</a>
+<nav aria-label="複習方式">
+<a href="#library" data-mode="library">書架</a>
+<a href="#home" data-mode="home">三分鐘複習</a>
+<a href="#chapters" data-mode="chapters">按章閱讀</a>
+<a href="#concepts" data-mode="concepts">概念索引</a>
+</nav></div>
+</header>
+<div class="layout">
+<aside><div id="toc"><h3>章節目錄</h3><nav id="chapter-list" aria-label="章節目錄"></nav></div></aside>
+<main>
+<div id="content"></div>
+<noscript>請啟用 JavaScript 以使用章節導覽。</noscript>
+</main>
+<div id="link-preview" class="preview" role="tooltip" hidden></div>
+<aside id="rail" class="rail" aria-label="相關概念"></aside>
+</div>
+<script type="application/json" id="book"><!-- BOOK DATA --></script>
+<script>
+/* APP */
+</script>
+</body>
+</html>
