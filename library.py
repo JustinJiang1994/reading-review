@@ -67,3 +67,32 @@ def load_books(export=None):
                     section["popularHighlights"] = chapters[section["title"]]
 
     return books
+
+
+def load_topics(books):
+    """Resolve curated references against the current chapter and highlight order."""
+    books_by_id = {book["id"]: book for book in books}
+    topics = json.loads((ROOT / "topics.json").read_text(encoding="utf-8"))
+    seen = set()
+    for topic in topics:
+        if topic["id"] in seen or not re.fullmatch(r"[a-z0-9-]+", topic["id"]):
+            raise ValueError(f"Invalid or duplicate topic ID: {topic['id']}")
+        seen.add(topic["id"])
+        for source in topic["sources"]:
+            book = books_by_id.get(source["book"])
+            matches = [
+                (chapter, highlight)
+                for chapter, section in enumerate(book["sections"] if book else [])
+                if section.get("sourceLabel", "原始劃線") == "原始劃線"
+                for highlight, text in enumerate(section["highlights"])
+                if text.startswith(source["prefix"])
+            ]
+            if len(matches) != 1:
+                raise ValueError(f"Expected a unique highlight for {topic['title']}: {source['prefix']}")
+            source["chapter"], source["highlight"] = matches[0]
+            del source["prefix"]
+    for topic in topics:
+        for relation in topic["relations"]:
+            if relation["topic"] not in seen or relation["topic"] == topic["id"]:
+                raise ValueError(f"Invalid relation from {topic['id']} to {relation['topic']}")
+    return topics

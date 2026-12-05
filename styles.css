@@ -65,3 +65,12 @@ blockquote:focus{background:var(--tint)}
 .book-hero h1{margin-top:0;overflow-wrap:anywhere}
 .chapter-grid a{display:flex;align-items:center;min-height:3rem;padding:.7rem .9rem;border:1px solid var(--line);border-radius:.55rem;background:var(--white);font-weight:650;text-decoration:none;overflow-wrap:anywhere}
 .chapter-grid a:hover,.chapter-grid a:focus-visible{background:var(--tint);border-color:var(--accent)}
+
+.topic-passages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:1rem;align-items:start}
+.topic-passages article{margin:0}
+
+.topic-relations{margin:1.25rem 0;padding:1rem;background:var(--tint);border-radius:.55rem}
+.topic-relations ul{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}
+.topic-relations li{display:flex;justify-content:space-between;align-items:baseline;gap:.7rem;flex-wrap:wrap}
+.topic-relations li span{color:var(--muted);font-size:.9rem}
+.topic-relations li a{font-weight:650}

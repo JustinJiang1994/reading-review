@@ -1,4 +1,12 @@
-const {books} = JSON.parse(document.querySelector('#book').textContent);
+const {books, crossBookTopics} = JSON.parse(document.querySelector('#book').textContent);
+const crossBookTopicsById = new Map(crossBookTopics.map(topic => [topic.id, topic]));
+const topicsByBook = new Map();
+for (const topic of crossBookTopics) {
+  for (const id of new Set(topic.sources.map(source => source.book))) {
+    if (!topicsByBook.has(id)) topicsByBook.set(id, []);
+    topicsByBook.get(id).push(topic);
+  }
+}
 const booksById = new Map(books.map(book => [book.id, book]));
 const booksByAuthor = new Map();
 for (const book of books) {
@@ -37,6 +45,8 @@ function showPreview(link) {
     preview.textContent = segment === 'highlight' ? chapter.highlights[Number(quote)] : chapter.summary;
   } else if (route === 'concept' && topic) {
     preview.textContent = topic;
+  } else if (route === 'topic') {
+    preview.textContent = crossBookTopicsById.get(param)?.description || '';
   } else if (route === 'author') {
     preview.textContent = booksByAuthor.get(decodeAuthor(param))
       ?.map(item => item.metadata.displayTitle).join('、') || '';
@@ -109,6 +119,54 @@ function popularHighlights(chapter) {
     : '<p class="meta">' + (items ? '這一章目前沒有可顯示的熱門劃線。' : '這一章尚未匯入熱門劃線。') + '</p>';
   return '<article aria-labelledby="popular-title"><h3 id="popular-title">微信讀書熱門劃線</h3>' + body + '</article>';
 }
+function renderTopics() {
+  return '<h2>知識點索引</h2><div class="grid">' + crossBookTopics.map(topic =>
+    '<article><h3><a href="#topic/' + topic.id + '">' + escape(topic.title) +
+    '</a></h3><p>' + escape(topic.summary) + '</p><p class="meta">' +
+    new Set(topic.sources.map(source => source.book)).size + ' 本書 · ' + topic.relations.length + ' 個關聯</p></article>').join('') + '</div>';
+}
+
+function topicRelations(topic) {
+  const neighbors = topic.relations.map(({topic: id, label}) => {
+    const destination = crossBookTopicsById.get(id);
+    return '<li><span>' + escape(label) + '</span><a href="#topic/' + id + '">' +
+      escape(destination.title) + '</a></li>';
+  }).join('');
+  return '<nav class="topic-relations" aria-label="知識點關聯"><h3>沿著知識點探索</h3><ul>' +
+    neighbors + '</ul></nav>';
+}
+
+function renderTopic(topic) {
+  if (!topic) return '<h2>找不到主題</h2><p><a href="#topics">返回知識點索引</a></p>';
+  const passages = topic.sources.map(({book: id, chapter, highlight, guide}) => {
+    const book = booksById.get(id);
+    const section = book.sections[chapter];
+    const hash = bookHash('chapter/' + chapter + '/highlight/' + highlight, book);
+    const text = section.highlights[highlight];
+    const excerpt = !guide && text.length > 240 ? text.slice(0, 240).trimEnd() + '…' : text;
+    return '<article><h3>' + escape(book.metadata.displayTitle) +
+      '</h3><p class="meta">' + escape(book.metadata.displayAuthor) + '</p>' +
+      (guide ? '<p>' + escape(guide) + '</p>' : '') + '<blockquote lang="zh-Hans">' + escape(excerpt) +
+      '</blockquote><p><a href="' + hash + '">查看原始劃線 · ' + escape(section.title) + '</a></p></article>';
+  }).join('');
+  return '<p><a href="#topics">返回知識點索引</a></p><h2>' + escape(topic.title) +
+    '</h2><article><h3>摘要</h3><p>' + escape(topic.summary) +
+    '</p><h3 class="section-heading">內容</h3><p>' + escape(topic.content) + '</p></article>' +
+    topicRelations(topic) +
+    (topic.question ? '<article><h3>先想一個問題</h3><p>' + escape(topic.question) + '</p></article>' : '') +
+    '<h3 class="section-heading">相關書籍的劃線</h3><div class="topic-passages">' + passages + '</div>' +
+    (topic.action ? '<section class="section-heading"><article><h3>如何使用</h3><p>' +
+      escape(topic.action) + '</p><h3>怎麼知道有改變</h3><p>' + escape(topic.followUp) + '</p></article></section>' : '');
+}
+
+function relatedTopics(book) {
+  const related = topicsByBook.get(book.id) || [];
+  if (!related.length) return '';
+  return '<section><h3 class="section-heading">相關跨書主題</h3><div class="tags">' +
+    related.map(topic => '<a href="#topic/' + topic.id + '">' + escape(topic.title) + '</a>').join('') +
+    '</div></section>';
+}
+
 function render() {
   const state = parseHash(location.hash || '#library');
   const [requestedRoute, parameter, segment, quote] = state.parts;
@@ -116,21 +174,28 @@ function render() {
   activeBook = state.book || books[0];
   ({sections, metadata} = activeBook);
   topics = Object.entries(activeBook.concepts);
-  const onShelf = route === 'library' || route === 'author';
+  const onTopics = route === 'topics' || route === 'topic';
+  const onShelf = route === 'library' || route === 'author' || onTopics;
   const author = route === 'author' ? decodeAuthor(parameter) : '';
   toc.hidden = onShelf;
   rail.hidden = onShelf || !topics.length;
   chapterList.innerHTML = toc.hidden ? '' : sections.map((_, index) => chapterLink(index)).join('');
   for (const link of document.querySelectorAll('header [data-mode]')) {
-    if (link.dataset.mode === 'library') continue;
+    if (link.dataset.mode === 'library' || link.dataset.mode === 'topics') continue;
     link.hidden = toc.hidden || (link.dataset.mode === 'concepts' && !topics.length);
     link.href = bookHash(link.dataset.mode);
   }
-  document.title = (onShelf ? author || '書架' : metadata.displayTitle) + '｜讀書複習';
+  document.title = (onTopics ? crossBookTopicsById.get(parameter)?.title || '跨書主題' : onShelf ? author || '書架' : metadata.displayTitle) + '｜讀書複習';
   hidePreview();
   const index = Number(parameter);
   let body;
   switch (route) {
+    case 'topics':
+      body = renderTopics();
+      break;
+    case 'topic':
+      body = renderTopic(crossBookTopicsById.get(parameter));
+      break;
     case 'chapter': {
       const chapter = sections[index];
       if (!chapter) break;
@@ -180,15 +245,15 @@ function render() {
     body = '<section class="hero book-hero">' + bookCover(activeBook) + '<div><h1>' +
       escape(metadata.displayTitle) + '</h1>' + bookDetails(metadata) + '<div class="actions"><a class="button primary" href="' +
       bookHash('chapter/' + first) + '">開始閱讀</a></div></div></section><h3 class="section-heading">' +
-      (topics.length ? '三分鐘複習' : '重點節錄') + '</h3>' + review;
+      (topics.length ? '三分鐘複習' : '重點節錄') + '</h3>' + review + relatedTopics(activeBook);
   }
   content.innerHTML = body;
   const related = route === 'chapter' && sections[index] ? sections[index].concepts : topics.map((_, i) => i);
   rail.innerHTML = '<h3>' + (route === 'chapter' ? '本章概念' : '跨章概念') + '</h3>' + related.map(conceptLink).join('');
 
-  const mode = {author:'library',chapter:'chapters',concept:'concepts'}[route] || route || 'home';
+  const mode = {author:'library',topic:'topics',home:'library',chapter:'chapters',concept:'concepts'}[route] || route || 'home';
   document.querySelectorAll('[data-mode], #chapter-list a').forEach(link => {
-    if (link.dataset.mode === mode || (route === 'chapter' && link.hash === bookHash('chapter/' + index))) link.setAttribute('aria-current','page');
+    if ((!onTopics && link.dataset.mode === 'library' && mode !== 'library') || link.dataset.mode === mode || (route === 'chapter' && link.hash === bookHash('chapter/' + index))) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
   const target = route === 'chapter' && segment === 'highlight' && /^\d+$/.test(quote)
