@@ -22,3 +22,11 @@
 ## 新增跨書主題
 
 編輯 `topics.json`，為每個主題填入 ID、標題和簡介。每筆來源填入書籍 ID 與原始劃線的唯一開頭。建置時會重算章節與劃線位置，找不到或比對到多則時會報錯。
+
+## 同步個人微信讀書筆記（本機）
+
+1. 設定本機環境變數 `WEREAD_API_KEY`，執行 `python3 -B sync_weread.py preview`。清單會區分已收錄、未收錄和待核對，並顯示新增劃線、想法與點評的數量。
+2. 執行 `python3 -B sync_weread.py preview --cached --items` 查看原句、內容和可選 ID。待核對的書可在確認後用 `preview --match 微信讀書ID=本機書籍ID` 重新比對，其空值表示確認為新書。
+3. 用 `python3 -B sync_weread.py import --book 微信讀書ID` 匯入指定書的新增項目，或用 `--item 筆記ID` 只選一條。可重複指定選項。開啟 `.weread-local/index.html` 查看本機結果。
+
+預覽、匯入紀錄和個人版網頁都寫到 Git 忽略的 `.weread-local/`，公開版建置只讀專案原有資料。

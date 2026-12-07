@@ -6,7 +6,7 @@ import re
 from library import ROOT, load_books, load_topics
 
 
-def build(books):
+def build(books, output=ROOT / "index.html"):
     assets = {
         "<!-- BOOK DATA -->": json.dumps({"books": books, "crossBookTopics": load_topics(books)}, ensure_ascii=False).replace("<", "\\u003c"),
         "/* STYLES */": (ROOT / "styles.css").read_text(encoding="utf-8").rstrip(),
@@ -15,7 +15,7 @@ def build(books):
     template = (ROOT / "template.html").read_text(encoding="utf-8")
     markers = re.compile("|".join(re.escape(marker) for marker in assets))
     page = markers.sub(lambda match: assets[match[0]], template)
-    (ROOT / "index.html").write_text(page, encoding="utf-8")
+    output.write_text(page, encoding="utf-8")
 
 
 def main():

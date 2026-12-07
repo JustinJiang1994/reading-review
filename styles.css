@@ -74,3 +74,5 @@ blockquote:focus{background:var(--tint)}
 .topic-relations li{display:flex;justify-content:space-between;align-items:baseline;gap:.7rem;flex-wrap:wrap}
 .topic-relations li span{color:var(--muted);font-size:.9rem}
 .topic-relations li a{font-weight:650}
+
+.highlight-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:1rem;align-items:start}

@@ -14,14 +14,12 @@ GATEWAY = "https://i.weread.qq.com/api/agent/gateway"
 
 
 def request(key, api, **params):
-    body = json.dumps({"api_name": api, "skill_version": "1.0.5", **params}).encode()
+    body = json.dumps({"api_name": api, "skill_version": "1.0.6", **params}).encode()
     req = Request(GATEWAY, data=body, headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json",
     })
     with urlopen(req, timeout=30) as response:
         data = json.load(response)
-    if "upgrade_info" in data:
-        raise ValueError(data["upgrade_info"]["message"])
     if data.get("errcode") or data.get("errCode"):
         raise ValueError(data.get("errmsg") or data.get("errMsg") or f"WeRead rejected {api}")
     return data
