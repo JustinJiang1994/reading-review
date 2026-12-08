@@ -118,7 +118,8 @@ function popularHighlights(chapter) {
     ? items.map((item, i) => '<blockquote id="popular-' + i + '" tabindex="-1" lang="zh-Hans">' + escape(item.text) + '</blockquote>' +
         (Number.isInteger(item.count) ? '<p class="meta">' + item.count.toLocaleString('zh-Hant') + ' 人劃線</p>' : '')).join('')
     : '<p class="meta">' + (items ? '這一章目前沒有可顯示的熱門劃線。' : '這一章尚未匯入熱門劃線。') + '</p>';
-  return '<article aria-labelledby="popular-title"><h3 id="popular-title">微信讀書熱門劃線</h3>' + body + '</article>';
+  return '<article aria-labelledby="popular-title"><h3 id="popular-title">微信讀書熱門劃線</h3>' +
+    (metadata.popularEdition ? '<p class="meta">' + escape(metadata.popularEdition) + '</p>' : '') + body + '</article>';
 }
 function reviewPoints(review) {
   return '<ul>' + review.points.map(point =>
@@ -146,6 +147,16 @@ function chapterReview(chapter, index) {
     chapter.concepts.map(conceptLink).join('') + '</div><div class="jump">' +
     (index > 0 ? chapterLink(index - 1) : '') +
     (index < sections.length - 1 ? chapterLink(index + 1) : '') + '</div>';
+}
+
+function bookPopularSamples(book) {
+  const items = book.popularBookSamples;
+  if (!items?.length) return '';
+  return '<section><h3 class="section-heading">全書熱門劃線</h3><p class="meta">微信讀書全書榜' +
+    (book.metadata.popularEdition ? ' · ' + escape(book.metadata.popularEdition) : '') + '</p>' +
+    items.map(item => '<article><p class="meta">' + escape(item.title) +
+      (Number.isInteger(item.count) ? ' · ' + item.count.toLocaleString('zh-Hant') + ' 人劃線' : '') +
+      '</p><blockquote lang="zh-Hans">' + escape(item.text) + '</blockquote></article>').join('') + '</section>';
 }
 
 function bookReview(book) {
@@ -305,7 +316,7 @@ function render() {
       escape(metadata.displayTitle) + '</h1>' + bookDetails(metadata) + '<div class="actions"><a class="button primary" href="' +
       bookHash('chapter/' + first) + '">開始閱讀</a></div></div></section>' +
       (activeBook.highlightReviewChapters?.length ? bookReview(activeBook) :
-        '<h3 class="section-heading">' + (topics.length ? '三分鐘複習' : '重點節錄') + '</h3>' + review) + relatedTopics(activeBook);
+        '<h3 class="section-heading">' + (topics.length ? '三分鐘複習' : '重點節錄') + '</h3>' + review) + bookPopularSamples(activeBook) + relatedTopics(activeBook);
   }
   content.innerHTML = body;
   const related = route === 'chapter' && sections[index] ? sections[index].concepts : topics.map((_, i) => i);

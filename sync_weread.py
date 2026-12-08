@@ -211,7 +211,13 @@ def build_local(books, imported):
     attach_review(books)
     summaries = read_json(LOCAL / "book-reviews.json", {})
     chapter_reviews = read_json(LOCAL / "chapter-reviews.json", {})
+    book_samples = read_json(LOCAL / "popular-book-samples.json", {})
+    popular_editions = read_json(LOCAL / "popular-editions.json", {})
     for book in books:
+        if book["id"] in popular_editions:
+            book["metadata"]["popularEdition"] = popular_editions[book["id"]]
+        if book["id"] in book_samples:
+            book["popularBookSamples"] = book_samples[book["id"]]
         if book["id"] in summaries:
             book["highlightSynthesis"] = summaries[book["id"]]
         for section in book["sections"]:

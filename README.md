@@ -11,7 +11,7 @@
 
 ## 建置與檢查
 
-在本資料夾執行 `python3 -B build.py`。建置只需 Python 標準函式庫。若有 Node.js，可用 `node --check app.js` 檢查 JavaScript 語法。
+GitHub 上的 `index.html` 是可直接部署的發佈快照，包含已選擇公開的微信讀書內容。執行 `python3 -B build.py` 會以專案原有資料重新產生 `index.html`，不包含本機同步的資料。建置只需 Python 標準函式庫。若有 Node.js，可用 `node --check app.js` 檢查 JavaScript 語法。
 
 ## 更新微信讀書熱門劃線
 
@@ -29,4 +29,4 @@
 2. 執行 `python3 -B sync_weread.py preview --cached --items` 查看原句、內容和可選 ID。待核對的書可在確認後用 `preview --match 微信讀書ID=本機書籍ID` 重新比對，其空值表示確認為新書。
 3. 用 `python3 -B sync_weread.py import --book 微信讀書ID` 匯入指定書的新增項目，或用 `--item 筆記ID` 只選一條。可重複指定選項。開啟 `.weread-local/index.html` 查看本機結果。
 
-預覽、匯入紀錄和個人版網頁都寫到 Git 忽略的 `.weread-local/`，公開版建置只讀專案原有資料。
+預覽、匯入紀錄和同步快取都寫到 Git 忽略的 `.weread-local/`。要更新公開快照時，可先核對 `.weread-local/index.html` 的公開內容，再將該 HTML 複製到根目錄並確認所引用的封面都已收錄。
