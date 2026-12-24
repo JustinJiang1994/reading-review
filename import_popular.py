@@ -20,6 +20,8 @@ def request(key, api, **params):
     })
     with urlopen(req, timeout=30) as response:
         data = json.load(response)
+    if data.get("upgrade_info"):
+        raise ValueError(data["upgrade_info"].get("message") or "請先更新微信讀書技能。")
     if data.get("errcode") or data.get("errCode"):
         raise ValueError(data.get("errmsg") or data.get("errMsg") or f"WeRead rejected {api}")
     return data

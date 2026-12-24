@@ -54,8 +54,22 @@ def attach_syntheses(books, saved):
         entries = saved.get(book["id"], {})
         identities = {str(i): section_identity(s) for i, s in enumerate(sections)
                       if s.get("highlightReview")}
+        def still_valid(slot, expected):
+            if identities.get(slot) == expected:
+                return True
+            # Retain the previous summary only when every old passage is still in place.
+            if slot not in identities:
+                return False
+            source = sections[int(slot)]
+            additions = source.get("syncedHighlights", [])
+            return any(section_identity({**source, "syncedHighlights": additions[:n]}) == expected
+                       for n in range(len(additions)))
+
         for i, section in enumerate(sections):
-            if not section.get("highlightReview") or section.get("chapterSynthesis"):
+            if not section.get("highlightReview"):
+                continue
+            entry = entries.get(str(i))
+            if section.get("chapterSynthesis") and (not entry or entry["summary"] != section["chapterSynthesis"]):
                 continue
             if book["id"] == "marks" and not section.get("sourceLabel") and section.get("summary"):
                 section["chapterSynthesis"] = section["summary"]
@@ -63,11 +77,13 @@ def attach_syntheses(books, saved):
                     {"chapter": i, "kind": "highlight", "index": ref} for ref in section["references"]
                 ]
                 continue
-            entry = entries.get(str(i))
-            if not entry or entry["identity"] != identities[str(i)]:
+            if not entry or not still_valid(str(i), entry["identity"]):
                 continue
-            if any(identities.get(key) != digest for key, digest in entry["related"].items()):
+            if any(not still_valid(key, digest) for key, digest in entry["related"].items()):
                 continue
+            if entry["identity"] != identities[str(i)] or any(
+                    identities[key] != digest for key, digest in entry["related"].items()):
+                section["needsReview"] = True
             for ref in entry["refs"]:
                 source = sections[ref["chapter"]]["highlightReview"]
                 count = source[{"highlight": "own", "popular": "popular"}[ref["kind"]]]
@@ -79,3 +95,56 @@ def attach_syntheses(books, saved):
                 section["chapterContext"] = entry["parent"]
             if "aliasOf" in entry:
                 section["aliasOf"] = entry["aliasOf"]
+
+
+def attach_book_reviews(books, saved):
+    """Use only verified passages. Keep existing editorial summaries and concept IDs."""
+    for book in books:
+        review = saved.get(book["id"])
+        if not review:
+            continue
+        sections = book["sections"]
+        concepts = book["concepts"]
+        positions = {}
+        for j, section in enumerate(sections):
+            for kind, texts in (
+                ("highlight", section["highlights"] + section.get("syncedHighlights", [])),
+                ("popular", [item["text"] for item in section.get("popularHighlights", [])]),
+            ):
+                for i, text in enumerate(texts):
+                    digest = hashlib.sha256(text.encode()).hexdigest()
+                    positions.setdefault((kind, digest), []).append((j, i))
+
+        points = []
+        for point in review["points"]:
+            refs = []
+            for ref in point["refs"]:
+                choices = positions.get((ref["kind"], ref["digest"]), [])
+                source = ref["chapter"], ref["index"]
+                if source not in choices:
+                    if len(choices) != 1:
+                        continue
+                    source = choices[0]
+                refs.append({"chapter": source[0], "kind": ref["kind"], "index": source[1]})
+            if not refs:
+                continue
+            text = point.get("text")
+            if not text:
+                slot = point["slot"]
+                if not any(r["chapter"] == slot for r in refs):
+                    continue
+                text = sections[slot].get("chapterSynthesis")
+            if not text:
+                continue
+            name = point["name"]
+            concepts.setdefault(name, text)
+            index = list(concepts).index(name)
+            book.setdefault("conceptSources", {})[name] = refs
+            for ref in refs:
+                tags = sections[ref["chapter"]]["concepts"]
+                if index not in tags:
+                    tags.append(index)
+            points.append({"name": name, "text": text, "refs": refs})
+        if "thesis" in review and not book.get("highlightSynthesis") and len(points) == len(review["points"]):
+            book["deepReview"] = {**review, "points": points}
+            book["highlightSynthesis"] = [point["text"] for point in points]

@@ -10,6 +10,7 @@ def build(books, output=ROOT / "index.html"):
     assets = {
         "<!-- BOOK DATA -->": json.dumps({"books": books, "crossBookTopics": load_topics(books)}, ensure_ascii=False).replace("<", "\\u003c"),
         "/* STYLES */": (ROOT / "styles.css").read_text(encoding="utf-8").rstrip(),
+        "/* READING */": (ROOT / "reading.js").read_text(encoding="utf-8").rstrip(),
         "/* APP */": (ROOT / "app.js").read_text(encoding="utf-8").rstrip(),
     }
     template = (ROOT / "template.html").read_text(encoding="utf-8")

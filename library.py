@@ -92,6 +92,12 @@ def load_topics(books):
             source["chapter"], source["highlight"] = matches[0]
             del source["prefix"]
     for topic in topics:
+        if "comparison" in topic:
+            sides = topic["comparison"]["sides"]
+            source_ids = [source["book"] for source in topic["sources"]]
+            if (len(sides) != 2 or sides[0]["book"] == sides[1]["book"]
+                    or any(source_ids.count(side["book"]) != 1 for side in sides)):
+                raise ValueError(f"Invalid comparison for {topic['id']}")
         for relation in topic["relations"]:
             if relation["topic"] not in seen or relation["topic"] == topic["id"]:
                 raise ValueError(f"Invalid relation from {topic['id']} to {relation['topic']}")

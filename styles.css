@@ -76,3 +76,54 @@ blockquote:focus{background:var(--tint)}
 .topic-relations li a{font-weight:650}
 
 .highlight-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:1rem;align-items:start}
+.deep{padding:clamp(1rem,3vw,2rem)}
+.deep>h3{font:700 1.45rem/1.5 var(--serif)}
+.deep ol{padding-left:1.4rem}
+.deep li{border-top:1px solid var(--line);padding:1rem 0}
+.deep li::marker{color:var(--muted);font-variant-numeric:tabular-nums}
+.sources{margin:.55rem 0;gap:.35rem}
+.sources a{font-size:.8rem;overflow-wrap:anywhere}
+.scope{background:var(--tint);padding:1rem;border-radius:.35rem}
+.scope h4{margin:0;color:var(--accent)}
+.compare{margin:1.5rem 0;padding:1.15rem;border-radius:.6rem;background:var(--tint)}
+.compare .question{font:700 1.45rem/1.5 var(--serif);margin:1rem 0}
+.compare h4{margin:.5rem 0}
+.thread{border-left:4px solid var(--accent)}
+.tree{--wire:#98aa99;text-align:center;margin-top:2rem}
+.tree a{display:flex;flex-direction:column;text-decoration:none;border-radius:.5rem;padding:.65rem;overflow-wrap:anywhere}
+.tree .root{width:fit-content;max-width:85%;margin:auto;background:var(--accent);color:white;padding:.8rem 1.4rem}
+.root strong{font:700 1.45rem/1.35 var(--serif)}
+.root span{font-size:.85rem}
+.branches{display:flex;padding-top:1.5rem;position:relative}
+.branches:before,.branch h3:before,.branch li:before,.branch:before,.branch:after{content:"";position:absolute;background:var(--wire)}
+.branches:before,.branch h3:before{top:0;left:50%;width:1px;height:1.5rem}
+.branch{position:relative;flex:1;min-width:0;padding:1.5rem .6rem 0}
+.branch:before,.branch:after{top:0;width:50%;height:1px}
+.branch:before{left:0}.branch:after{right:0}
+.branch:first-child:before,.branch:last-child:after{display:none}
+.branch h3{background:var(--tint);padding:.55rem;border-radius:.45rem;margin:0}
+.branch ul{list-style:none;text-align:left;padding:0 0 0 1rem;margin:0 0 0 .65rem;border-left:1px solid var(--wire)}
+.branch li{position:relative;padding-top:.7rem}
+.branch li:before{top:2rem;left:-1rem;width:1rem;height:1px}
+.branch li a{background:var(--white);border:1px solid var(--line)}
+.branch li a:hover{border-color:var(--accent);background:var(--tint)}
+@media(max-width:760px){
+ .branches{display:block;border-left:1px solid var(--wire);padding:0 0 0 1rem;margin-left:.7rem}
+ .branches:before{left:0;top:0;width:50%;height:1px}
+ .branch{padding:1rem 0 0}
+ .branch:before,.branch:after{display:none}
+ .branch h3:before{left:-1rem;top:2.2rem;height:1px;width:1rem}
+ .tree .root{max-width:100%;width:100%}
+}
+.reading-controls{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.6rem 0 1rem}
+.reading-controls p{margin:0}
+progress{accent-color:var(--accent);width:min(100%,23rem);height:.6rem;display:block}
+.star,.reading-controls button{font-size:.85rem;padding:.2rem .65rem}
+button[aria-pressed=true]{background:var(--tint);border-color:#9bab96;color:var(--accent)}
+.daily .actions{align-items:center;justify-content:space-between}
+.daily p{white-space:pre-wrap}
+.topbar nav{min-width:0;overflow-x:auto}
+.topbar nav a{flex-shrink:0}
+h3,h4,.book-card>div,.book-hero>div{min-width:0;overflow-wrap:anywhere}
+.layout:has(#toc[hidden]) main{grid-column:1/-1;width:min(100%,1050px);margin-inline:auto}
+@media(max-width:690px){.topbar nav{width:100%}}
