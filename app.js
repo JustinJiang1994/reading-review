@@ -1,4 +1,5 @@
-const {books, crossBookTopics} = JSON.parse(document.querySelector('#book').textContent);
+const site = JSON.parse(document.querySelector('#book').textContent);
+const {books, crossBookTopics} = site;
 const crossBookTopicsById = new Map(crossBookTopics.map(topic => [topic.id, topic]));
 const topicsByBook = new Map();
 for (const topic of crossBookTopics) {
@@ -41,11 +42,13 @@ const highlightLink = (chapter, index) => '<a href="' + bookHash('chapter/' + ch
 
 function showPreview(link) {
   const {book, parts: [route, param, segment, quote]} = parseHash(link.hash);
-  const chapter = book?.sections[Number(param)];
+  const chapter = book?.sections?.[Number(param)];
   const topic = Object.values(book?.concepts ?? {})[Number(param)];
   if (route === 'chapter' && chapter) {
     preview.textContent = segment === 'highlight' ? chapter.highlights.concat(chapter.syncedHighlights || [])[Number(quote)]
       : segment === 'popular' ? chapter.popularHighlights?.[Number(quote)]?.text : chapter.chapterSynthesis || chapter.summary;
+  } else if (route === 'chapter' && !chapter && site.profile) {
+    preview.textContent = site.profile.flatMap(g=>[g.sample,g.alternate]).find(r=>r?.hash===link.hash)?.text || '';
   } else if (route === 'concept' && topic) {
     preview.textContent = topic;
   } else if (route === 'topic') {
@@ -55,7 +58,7 @@ function showPreview(link) {
       ?.map(item => item.metadata.displayTitle).join('、') || '';
   } else if (route === 'home' && book) {
     preview.textContent = [book.metadata.displayAuthor, book.metadata.category,
-      book.sections[0].chapterSynthesis || book.sections[0].summary].filter(Boolean).join(' · ');
+      book.preview || book.sections?.[0]?.chapterSynthesis || book.sections?.[0]?.summary].filter(Boolean).join(' · ');
   } else {
     return;
   }
@@ -86,10 +89,11 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') hidePreview(document.activeElement);
 });
 window.addEventListener('scroll', () => hidePreview(), {passive:true});
-function bookCover(book) {
+function bookCover(book, eager = true) {
   const info = book.metadata;
   return '<div class="book-cover' + (info.coverFile ? ' has-cover' : '') + '" aria-hidden="true">' +
-    (info.coverFile ? '<img src="' + escape(info.coverFile) + '" alt="" loading="lazy" decoding="async">' : '') +
+    (info.coverFile ? '<img src="' + escape(info.coverFile) + '" alt="" ' +
+      (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" fetchpriority="low"') + ' decoding="async">' : '') +
     '<span>' + escape(info.displayTitle) + '</span></div>';
 }
 function bookDetails(info) {
@@ -103,9 +107,9 @@ document.addEventListener('error', event => {
   if (event.target.matches?.('.book-cover img')) event.target.parentElement.classList.remove('has-cover');
 }, true);
 function bookShelf(items) {
-  return '<div class="shelf">' + items.map(book => {
+  return '<div class="shelf">' + items.map((book,i) => {
     const info = book.metadata;
-    return '<article class="book-card">' + bookCover(book) + '<div><h3><a href="' +
+    return '<article class="book-card">' + bookCover(book,i<3) + '<div><h3><a href="' +
       bookHash('home', book) + '">' + escape(info.displayTitle) + '</a></h3>' +
       bookDetails(info) + '<p class="meta">' + escape(info.category) + ' · ' +
       (info.chapterCount || info.sectionCount) + ' 節 · ' + info.highlightCount + ' 則劃線</p>' +
@@ -366,7 +370,7 @@ function render() {
   const route = state.book ? requestedRoute : 'library';
   activeBook = state.book || books[0];
   ({sections, metadata} = activeBook);
-  topics = Object.entries(activeBook.concepts);
+  topics = Object.entries(activeBook.concepts || {});
   const onTopics = ['author','authors','topics','topic','graph'].includes(route);
   const readingTitles = new Map([['saved','我的複習'],['daily','每日溫故'],['profile','個人認知畫像']]);
   const onShelf = route === 'library' || readingTitles.has(route) || onTopics;
@@ -487,5 +491,104 @@ function render() {
     window.scrollTo(0,0);
   }
 }
-window.addEventListener('hashchange', render);
-render();
+// Share requests across routes. A superseded navigation may populate the cache
+// but must never replace a newer page or change its recorded reading position.
+const pendingParts = new Map();
+function receivePart(payload) {
+  document.currentScript.readingPayload = payload;
+}
+function loadPart(path) {
+  if (pendingParts.has(path)) return pendingParts.get(path);
+  const request = new Promise((resolve,reject) => {
+    const script = document.createElement('script');
+    const finish = () => {
+      clearTimeout(timer);
+      script.remove();
+      if (script.readingPayload) resolve(script.readingPayload);
+      else reject(new Error('Missing reading data'));
+    };
+    const timer = setTimeout(finish, 40000);
+    script.onload = script.onerror = finish;
+    script.src = path;
+    document.head.appendChild(script);
+  }).finally(() => pendingParts.delete(path));
+  pendingParts.set(path,request);
+  return request;
+}
+async function loadBook(book) {
+  if (!book?.asset || book.sections) return;
+  const data = await loadPart(book.asset);
+  if (data.id !== book.id || !Array.isArray(data.sections)) throw new Error('Book mismatch');
+  Object.assign(book, data);
+}
+function expandRotation(index) {
+  const expand = (rows,kind) => rows.map(([n,slot,offset,repeated],i) => {
+    const b = books[n];
+    const hash = bookHash('chapter/'+slot+(kind ? '/'+kind+'/'+offset : ''), b);
+    return {b,hash,k:kind ? repeated || kind+i : undefined};
+  });
+  return {own:expand(index.own,'highlight'), hot:expand(index.hot,'popular'), chapters:expand(index.chapters)};
+}
+async function loadRoute({book,parts:[route,param,segment]}) {
+  if (!book) return;
+  let required;
+  switch(route) {
+    case 'profile':
+      site.profile ??= await loadPart(site.profileAsset);
+      return;
+    case 'daily':
+      readingPool ??= expandRotation(await loadPart(site.rotationAsset));
+      required = dailyItems(dayNumber(new Date())).map(row => row.b);
+      break;
+    case 'topic':
+      required = crossBookTopicsById.get(param)?.sources.map(s => booksById.get(s.book)) || [];
+      break;
+    case 'author':
+      required = booksByAuthor.get(decodeAuthor(param)) || [];
+      break;
+    case 'saved':
+      required = journal.stars.filter(s => s.hash?.startsWith('#book/')).map(s => parseHash(s.hash).book);
+      break;
+    case 'graph':
+      required = param === 'book' ? [booksById.get(segment)] : [];
+      break;
+    case 'library': case 'authors': case 'topics':
+      return;
+    default:
+      required = [book];
+  }
+  await Promise.all([...new Set(required)].map(loadBook));
+}
+
+let navigation = 0;
+async function navigate() {
+  const current = ++navigation;
+  const hash = location.hash || '#library';
+  const state = parseHash(hash);
+  if (!site.rotationAsset || ['library','authors','topics'].includes(state.parts[0])) {
+    render();
+    return;
+  }
+  const loading = setTimeout(() => {
+    if (navigation !== current) return;
+    rail.hidden = toc.hidden = true;
+    hidePreview();
+    content.innerHTML = '<p role="status">正在載入' + (hash.startsWith('#book/') && state.book ?
+      '《' + escape(state.book.metadata.displayTitle) + '》' : '閱讀內容') + '…</p>';
+    window.scrollTo(0,0);
+  }, 120);
+  try {
+    await loadRoute(state);
+    if (navigation === current && (location.hash || '#library') === hash) render();
+  } catch (error) {
+    if (navigation !== current) return;
+    rail.hidden = toc.hidden = true;
+    content.innerHTML = '<p role="alert">閱讀內容暫時無法載入。</p><button id="retry-load">重新載入</button>　<a href="#library">回到書架</a>';
+    document.querySelector('#retry-load').onclick = navigate;
+    console.error(error);
+  } finally {
+    clearTimeout(loading);
+  }
+}
+window.addEventListener('hashchange', navigate);
+navigate();

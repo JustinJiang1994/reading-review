@@ -1,5 +1,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const html = fs.readFileSync(process.argv[2] || '.weread-local/index.html', 'utf8');
+const path = require('node:path'), crypto = require('node:crypto');
+const filename = process.argv[2] || '.weread-local/index.html';
+const html = fs.readFileSync(filename, 'utf8');
 const data = html.match(/id="book">([\s\S]*?)<\/script>/)[1];
 const nodes = new Map();
 function node(id) {
@@ -16,6 +18,32 @@ const ctx = {document,window:{addEventListener(){},scrollTo(){},innerWidth:1200,
 const source = html.slice(html.lastIndexOf('<script>')+8,html.lastIndexOf('</script>'));
 assert(source.includes('function chapterReview'));
 vm.runInNewContext(source+'\nthis.app={render,showPreview,books,escape}',ctx);
+const library=JSON.parse(data);
+if(library.rotationAsset) {
+  assert(!library.books.some(b=>b.sections));
+  assert(Buffer.byteLength(html)<180000);
+  assert.equal(node('#content').innerHTML.split('class="book-card"').length-1, library.books.length);
+  function part(asset) {
+    const raw=fs.readFileSync(path.join(path.dirname(filename),asset),'utf8');
+    assert.equal(asset,'volumes/'+crypto.createHash('sha256').update(raw).digest('hex').slice(0,24)+'.js');
+    return JSON.parse(raw.match(/^receivePart\(([\s\S]*)\);/)[1]);
+  }
+  for(const [i,b] of library.books.entries()) {
+    const full=part(b.asset);
+    assert.equal(full.id,b.id);
+    Object.assign(ctx.app.books[i],full);
+    Object.assign(b,full);
+  }
+  ctx.compact=part(library.rotationAsset);
+  ctx.summary=part(library.profileAsset);
+  const compare = vm.runInNewContext(`(()=>{
+    const rotation=()=>JSON.stringify(Array.from({length:365},(_,i)=>dailyItems(20900+i).map(x=>x.hash)));
+    const original=rotation(), profile=profileView();
+    readingPool=expandRotation(compact);site.profile=summary;
+    return original===rotation() && profile===profileView();
+  })()`,ctx);
+  assert(compare,'on-demand review index must match offline rotation and profile');
+}
 let links=0, reviews=0, books=0;
 function route(hash) {ctx.location.hash=hash;ctx.app.render();return node('#content').innerHTML}
 function preview(hash,text) {
@@ -86,7 +114,6 @@ for(const b of ctx.app.books) {
 }
 console.log({deep,concepts,references});
 
-const library=JSON.parse(data);
 const authors=new Set();
 for(const t of library.crossBookTopics) {
   const view=route('#topic/'+t.id);

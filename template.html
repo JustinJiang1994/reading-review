@@ -16,23 +16,24 @@
 <a href="#topics" data-mode="topics">跨書主題</a>
 <a href="#daily" data-mode="daily">每日溫故</a>
 <a href="#saved" data-mode="saved">我的複習</a>
-<a href="#home" data-mode="home">三分鐘複習</a>
-<a href="#chapters" data-mode="chapters">按章閱讀</a>
-<a href="#concepts" data-mode="concepts">概念索引</a>
+<a hidden href="#home" data-mode="home">三分鐘複習</a>
+<a hidden href="#chapters" data-mode="chapters">按章閱讀</a>
+<a hidden href="#concepts" data-mode="concepts">概念索引</a>
 </nav></div>
 </header>
 <div class="layout">
-<aside><div id="toc"><h3>章節目錄</h3><nav id="chapter-list" aria-label="章節目錄"></nav></div></aside>
+<aside><div id="toc" hidden><h3>章節目錄</h3><nav id="chapter-list" aria-label="章節目錄"></nav></div></aside>
 <main>
 <p id="storage-notice" class="meta" role="status" hidden>瀏覽器儲存空間無法使用，本次變更可能只保留到關閉頁面。</p>
 <div id="content"></div>
 <noscript>請啟用 JavaScript 以使用章節導覽。</noscript>
 </main>
 <div id="link-preview" class="preview" role="tooltip" hidden></div>
-<aside id="rail" class="rail" aria-label="相關概念"></aside>
+<aside id="rail" hidden class="rail" aria-label="相關概念"></aside>
 </div>
 <script type="application/json" id="book"><!-- BOOK DATA --></script>
 <script>
+/* PASSAGES */
 /* READING */
 /* APP */
 </script>

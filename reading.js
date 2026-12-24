@@ -11,11 +11,6 @@ function persist() {
   try { localStorage.setItem(stateKey, JSON.stringify(journal)); }
   catch { temporary = true; }
 }
-function fingerprint(text) {
-  let n = 2166136261;
-  for (const char of text) n = Math.imul(n ^ char.codePointAt(0), 16777619);
-  return (n >>> 0).toString(36);
-}
 const chapterKey = (b,i) => b.id + '/' + i + '/' + fingerprint(chapterTitle(b.sections[i]));
 const ownLines = s => s.highlights.concat(s.syncedHighlights || []);
 const snippet = t => t.length > 165 ? t.slice(0,165) + '…' : t;
@@ -56,19 +51,23 @@ function chapterControl(book, index) {
 }
 function visited(book) {
   const last = journal.visits[book.id];
-  return last && book.sections[last.i] && last.key === chapterKey(book,last.i) ? last : null;
+  if (!last) return null;
+  if (!book.sections) return last;
+  return book.sections[last.i] && last.key === chapterKey(book,last.i) ? last : null;
 }
 function progress(book, resume = true) {
-  const slots = book.sections.map((s,i) => s.aliasOf == null ? i : -1).filter(i => i >= 0);
-  const done = slots.filter(i => journal.done[chapterKey(book,i)]).length;
+  const slots = book.sections?.map((s,i) => s.aliasOf == null ? i : -1).filter(i => i >= 0);
+  const total = slots ? slots.length : book.slotCount;
+  const done = slots ? slots.filter(i => journal.done[chapterKey(book,i)]).length :
+    Object.keys(journal.done).filter(key => key.startsWith(book.id + '/')).length;
   const last = visited(book);
-  return '<p class="meta">已讀 ' + done + ' / ' + slots.length + ' 節</p>' +
-    '<progress aria-label="已讀章節" value="' + done + '" max="' + Math.max(1,slots.length) + '"></progress>' +
+  return '<p class="meta">已讀 ' + done + ' / ' + total + ' 節</p>' +
+    '<progress aria-label="已讀章節" value="' + done + '" max="' + Math.max(1,total) + '"></progress>' +
     (last && resume ? '<p><a href="' + bookHash('chapter/'+last.i,book) + '">繼續閱讀 · ' +
-      escape(chapterTitle(book.sections[last.i])) + '</a></p>' : '');
+      escape(book.sections ? chapterTitle(book.sections[last.i]) : last.title || book.metadata.displayTitle) + '</a></p>' : '');
 }
 function recordVisit(b,i) {
-  journal.visits[b.id]={i,key:chapterKey(b,i),time:Date.now()};
+  journal.visits[b.id]={i,key:chapterKey(b,i),title:chapterTitle(b.sections[i]),time:Date.now()};
   persist();
 }
 function savedView() {
@@ -91,40 +90,8 @@ function savedView() {
 }
 
 let readingPool;
-const lineKey = text => text.normalize('NFKC').replace(/[\s\p{P}]/gu,'').toLowerCase();
 function readingData() {
-  if (readingPool) return readingPool;
-  const own=[], hot=[], chapters=[], stats=new Map(), seen=new Set();
-  for (const b of books) {
-    const category = b.metadata.category;
-    if (!stats.has(category)) stats.set(category,{category,own:[],hot:[],books:0,overlap:0});
-    const group=stats.get(category);
-    group.books++;
-    const mine=new Set(), popular=new Set();
-    b.sections.forEach((s,i) => {
-      if (!s.highlightReview && !s.popularOnly && s.sourceLabel && s.sourceLabel !== '原始劃線') return;
-      const base=bookHash('chapter/'+i,b);
-      if (s.chapterSynthesis && s.aliasOf == null) chapters.push({b,hash:base,text:s.chapterSynthesis});
-      for (const [kind,lines,set,list] of [
-        ['highlight',ownLines(s),mine,group.own],
-        ['popular',(s.popularHighlights || []).map(p=>p.text),popular,group.hot]
-      ]) lines.forEach((text,n) => {
-        const k=lineKey(text);
-        if (!k || set.has(k)) return;
-        set.add(k);
-        const row={b,hash:base+'/'+kind+'/'+n,text,k};
-        list.push(row);
-        if (kind==='highlight') {own.push(row);seen.add(k);}
-        else hot.push(row);
-      });
-    });
-    group.overlap += [...mine].filter(k=>popular.has(k)).length;
-  }
-  const usable = r => r.k.length >= 22 && /[，。？！；、,?!]/u.test(r.text) &&
-    !/插图|版权|版權|ISBN|排版|出品人|责任编辑|責任編輯/i.test(r.text);
-  readingPool={stats:[...stats.values()].sort((a,b)=>b.own.length-a.own.length),
-    own:own.filter(usable),hot:hot.filter(r=>usable(r) && !seen.has(r.k)),chapters};
-  return readingPool;
+  return readingPool ??= collectPassages(books);
 }
 function dayNumber(date) {
   return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) / 86400000;
@@ -155,38 +122,38 @@ function dailyView() {
     ' · 今日 ' + items.length + ' 則 · 同一天重開會看到相同內容</p>' +
     items.map((item,i) => '<article class="daily"><p class="meta">' + (i+1) + ' / ' + items.length + '　' +
       item.label + '</p><h3><a href="' + item.hash + '">' + escape(resolveItem(item.hash).title) +
-      '</a></h3><p>' + escape(snippet(item.text)) + '</p><div class="actions"><a href="' + item.hash +
+      '</a></h3><p>' + escape(snippet(item.text ?? resolveItem(item.hash).text)) + '</p><div class="actions"><a href="' + item.hash +
       '">' + (item.b ? '回到原文' : '查看對照') + '</a>' + starButton(item.hash) + '</div></article>').join('') +
     '<button data-day="' + day + '" aria-pressed="' + done + '">' +
     (done ? '✓ 今日已溫故 · 撤銷' : '完成今日溫故') + '</button> <a href="#saved">查看收藏與進度</a>';
 }
 
 function profileView() {
-  const {stats}=readingData();
-  const count=stats.reduce((sum,g)=>sum+g.own.length,0);
-  const hot=stats.reduce((sum,g)=>sum+g.hot.length,0);
+  const stats=site.profile || profileStats(readingData().stats);
+  const count=stats.reduce((sum,g)=>sum+g.own,0);
+  const hot=stats.reduce((sum,g)=>sum+g.hot,0);
   const shared=stats.reduce((sum,g)=>sum+g.overlap,0);
-  const ranked=stats.filter(g=>g.own.length);
+  const ranked=stats.filter(g=>g.own);
   const lead=ranked[0];
   const pct=(n,total)=>total?(100*n/total).toFixed(1)+'%':'—';
   const topicsSeen=crossBookTopics.map(t=>({t,stars:journal.stars.filter(({hash})=>hash==='#topic/'+t.id ||
     t.sources.some(s=>hash.startsWith('#book/'+s.book+'/'))).length})).filter(r=>r.stars).sort((a,b)=>b.stars-a.stars);
   return '<h2>個人認知畫像</h2><p class="intro">依目前書架的劃線和本機收藏整理。分類反映本次收錄範圍，無法由數量推斷能力或立場。</p>' +
     '<article class="thread"><h3>閱讀重心</h3><p>' + (lead ? '個人劃線最多的是「' + escape(lead.category) +
-      '」，佔 ' + pct(lead.own.length,count) + '。同類書籍佔熱門劃線的 ' + pct(lead.hot.length,hot) + '。' : '尚無可統計的個人劃線。') +
+      '」，佔 ' + pct(lead.own,count) + '。同類書籍佔熱門劃線的 ' + pct(lead.hot,hot) + '。' : '尚無可統計的個人劃線。') +
     '</p><p>個人 ' + count + ' 則 · 熱門 ' + hot + ' 則 · 同書同句 ' + shared +
     ' 則</p><p class="meta">同書內去除空白、標點後按全文去重。劃線長短或版本不同可能漏算重合。熱門數量受章節覆蓋影響。</p></article>' +
     (topicsSeen.length ? '<h3>收藏涉及的主題</h3><p class="meta">依收藏的主題和所屬書籍關聯，一筆可能涉及多個主題。</p><div class="tags">' +
       topicsSeen.map(({t,stars})=>'<a href="#topic/'+t.id+'">'+escape(t.title)+' · '+stars+'</a>').join('') + '</div>' : '') +
     '<h3 class="section-heading">各分類佔比</h3>' + stats.map(g => {
-      const sample=g.own[0], alternate=g.hot.find(r=>!g.own.some(x=>x.b===r.b && x.k===r.k));
+      const {sample,alternate}=g;
       return '<article><h3>' + escape(g.category) + ' · ' + g.books + ' 本</h3>' +
-        [['個人',g.own.length,count],['熱門',g.hot.length,hot]].map(([label,n,total]) =>
+        [['個人',g.own,count],['熱門',g.hot,hot]].map(([label,n,total]) =>
           '<p class="meta">' + label + ' ' + n + ' 則 · ' + pct(n,total) + '</p><progress aria-label="' +
           label + '佔比" value="' + n + '" max="' + (total||1) + '"></progress>').join('') +
         '<p class="meta">重合 ' + g.overlap + ' 則</p>' + [sample,alternate].map((r,i) => r ?
           '<p><a href="' + r.hash + '">' + (i?'熱門另選':'個人例句') + ' · ' +
-          escape(r.b.metadata.displayTitle) + '</a>　' + escape(snippet(r.text).slice(0,65)) + '</p>' : '').join('') + '</article>';
+          escape(booksById.get(r.book).metadata.displayTitle) + '</a>　' + escape(snippet(r.text).slice(0,65)) + '</p>' : '').join('') + '</article>';
     }).join('');
 }
 

@@ -1,6 +1,6 @@
 # 讀書複習站
 
-在瀏覽器開啟 `index.html` 即可離線閱讀。封面從同資料夾的 `covers/` 載入。
+在瀏覽器開啟 `index.html` 即可離線閱讀。請保留同資料夾的 `covers/` 與 `volumes/`。
 
 ## 原始碼與資料
 
@@ -11,7 +11,11 @@
 
 ## 建置與檢查
 
-GitHub 上的 `index.html` 是可直接部署的發佈快照，包含已選擇公開的微信讀書內容。執行 `python3 -B build.py` 會以專案原有資料重新產生 `index.html`，不包含本機同步的資料。建置只需 Python 標準函式庫。若有 Node.js，可用 `node --check app.js` 檢查 JavaScript 語法。
+公開版由 `index.html`、`volumes/` 和 `covers/` 組成。首頁只載入書目、預覽和主題資料，書籍、溫故索引與畫像統計分開按需載入。閱讀記錄留在瀏覽器。單檔本機版仍由 Python 標準函式庫建置，網頁發佈另需 Node.js 以共用溫故選取規則。
+
+- 僅更新介面時，執行 `python3 -B build.py --web index.html`，沿用本次已公開的內容。執行 `node tests/site.cjs index.html` 檢查資料檔雜湊、路由及離線版與網頁版的溫故排序。
+- 不帶參數的 `python3 -B build.py` 會用專案原始資料覆寫根目錄的首頁，缺少本機同步內容。發佈已整理的書架時使用上方的分檔指令。
+- 部署時先上傳所有新增的 `volumes/*.js`，核對檔案後再原子替換首頁。舊資料檔可供舊頁面及回滾使用，不要在切換時清空目錄。若資料需要撤回，應另行確認並移除相應的舊檔。
 
 ## 更新微信讀書熱門劃線
 
@@ -29,7 +33,7 @@ GitHub 上的 `index.html` 是可直接部署的發佈快照，包含已選擇�
 2. 執行 `python3 -B sync_weread.py preview --cached --items` 查看原句、內容和可選 ID。待核對的書可在確認後用 `preview --match 微信讀書ID=本機書籍ID` 重新比對，其空值表示確認為新書。
 3. 用 `python3 -B sync_weread.py import --book 微信讀書ID` 匯入指定書的新增項目，或用 `--item 筆記ID` 只選一條。可重複指定選項。開啟 `.weread-local/index.html` 查看本機結果。
 
-預覽、匯入紀錄和同步快取都寫到 Git 忽略的 `.weread-local/`。要更新公開快照時，可先核對 `.weread-local/index.html` 的公開內容，再將該 HTML 複製到根目錄並確認所引用的封面都已收錄。
+預覽、匯入紀錄和同步快取都寫到 Git 忽略的 `.weread-local/`。要更新公開快照時，可先核對 `.weread-local/index.html` 的公開內容，確認後以 `python3 -B build.py --web .weread-local/index.html` 產生發佈版，逐一檢查引用的分檔與封面。切勿發佈整個同步目錄。
 
 ## 本機複習與驗證
 
