@@ -1,4 +1,6 @@
 """Create local chapter review excerpts from the two highlight sources."""
+import hashlib
+import json
 import re
 
 
@@ -36,3 +38,44 @@ def attach_review(books):
             if points:
                 chapters.append(index)
         book["highlightReviewChapters"] = chapters
+
+
+def section_identity(section):
+    own = section["highlights"] + section.get("syncedHighlights", [])
+    popular = [entry["text"] for entry in section.get("popularHighlights", [])]
+    material = json.dumps([section["title"], own, popular], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(material.encode()).hexdigest()
+
+
+def attach_syntheses(books, saved):
+    """Keep editorial reviews first. Never reuse a position after its source text changed."""
+    for book in books:
+        sections = book["sections"]
+        entries = saved.get(book["id"], {})
+        identities = {str(i): section_identity(s) for i, s in enumerate(sections)
+                      if s.get("highlightReview")}
+        for i, section in enumerate(sections):
+            if not section.get("highlightReview") or section.get("chapterSynthesis"):
+                continue
+            if book["id"] == "marks" and not section.get("sourceLabel") and section.get("summary"):
+                section["chapterSynthesis"] = section["summary"]
+                section["synthesisSources"] = [
+                    {"chapter": i, "kind": "highlight", "index": ref} for ref in section["references"]
+                ]
+                continue
+            entry = entries.get(str(i))
+            if not entry or entry["identity"] != identities[str(i)]:
+                continue
+            if any(identities.get(key) != digest for key, digest in entry["related"].items()):
+                continue
+            for ref in entry["refs"]:
+                source = sections[ref["chapter"]]["highlightReview"]
+                count = source[{"highlight": "own", "popular": "popular"}[ref["kind"]]]
+                if not 0 <= ref["index"] < count:
+                    raise ValueError(f"Invalid chapter source for {book['id']} section {i}")
+            section["chapterSynthesis"] = entry["summary"]
+            section["synthesisSources"] = entry["refs"]
+            if entry.get("parent"):
+                section["chapterContext"] = entry["parent"]
+            if "aliasOf" in entry:
+                section["aliasOf"] = entry["aliasOf"]

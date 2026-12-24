@@ -7,7 +7,7 @@ import shutil
 import unicodedata
 
 from build import build
-from highlight_review import attach_review
+from highlight_review import attach_review, attach_syntheses
 from import_popular import request, title_key
 from library import ROOT, load_books
 
@@ -224,6 +224,7 @@ def build_local(books, imported):
             summary = chapter_reviews.get(book["id"], {}).get(section["title"])
             if summary and section.get("highlightReview"):
                 section["chapterSynthesis"] = summary
+    attach_syntheses(books, read_json(LOCAL / "chapter-syntheses.json", {}))
     shutil.copytree(ROOT / "covers", LOCAL / "covers", dirs_exist_ok=True)
     build(books, LOCAL / "index.html")
 
