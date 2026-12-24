@@ -1,11 +1,13 @@
 """Build a standalone offline page or a split release from an approved snapshot."""
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
 
+from review_edits import enrich
 from library import ROOT, load_books, load_topics
 
 
@@ -15,6 +17,8 @@ def render(data, output):
         "/* STYLES */": (ROOT / "styles.css").read_text(encoding="utf-8").rstrip(),
         "/* PASSAGES */": (ROOT / "passages.js").read_text(encoding="utf-8").rstrip(),
         "/* READING */": (ROOT / "reading.js").read_text(encoding="utf-8").rstrip(),
+        "/* RECALL */": (ROOT / "recall.js").read_text(encoding="utf-8").rstrip(),
+        "/* REVIEW */": (ROOT / "review.js").read_text(encoding="utf-8").rstrip(),
         "/* APP */": (ROOT / "app.js").read_text(encoding="utf-8").rstrip(),
     }
     template = (ROOT / "template.html").read_text(encoding="utf-8")
@@ -23,8 +27,35 @@ def render(data, output):
     output.write_text(page, encoding="utf-8")
 
 
+def outlines(books):
+    records = json.loads((ROOT / "review-order.json").read_text(encoding="utf-8"))
+    result = {}
+    for b in books:
+        record = records.get(b["id"])
+        if not record:
+            continue
+        titles = json.dumps([s["title"] for s in b["sections"]], ensure_ascii=False)
+        if record["titles"] == hashlib.sha256(titles.encode()).hexdigest():
+            result[b["id"]] = record["groups"]
+    return result
+
+
+def practice(books):
+    ids = {b["id"] for b in books}
+    result = {}
+    for line in (ROOT / "practice.txt").read_text(encoding="utf-8").splitlines():
+        key, *items = line.split("|")
+        key = "note-" + key if key.isdigit() else key
+        if len(items) != 6 or key in result or not all(items):
+            raise ValueError(f"Invalid practice entry: {key}")
+        if key in ids:
+            result[key] = list(zip(items[::2], items[1::2]))
+    return result
+
+
 def build(books, output=ROOT / "index.html"):
-    render({"books": books, "crossBookTopics": load_topics(books)}, output)
+    enrich(books)
+    render({"books": books, "practice": practice(books), "outlines": outlines(books), "crossBookTopics": load_topics(books)}, output)
 
 
 def part_name(raw):
@@ -60,23 +91,56 @@ def snapshot_books(source):
 
 
 def build_web(books, output):
+    enrich(books)
     topics = load_topics(books)
     extras = json.loads(subprocess.check_output(
         ["node", ROOT / "web_index.cjs"], input=json.dumps(books, ensure_ascii=False).encode()))
     root = output.parent
     (root / "volumes").mkdir(parents=True, exist_ok=True)
     catalog = []
-    for book in books:
+    for book, counts in zip(books, extras["counts"], strict=True):
         sections = book["sections"]
         first = sections[0] if sections else {}
+        cover = book["metadata"].get("coverFile", "")
+        small = cover.replace("covers/", "covers/small-", 1)
         catalog.append({
-            "id": book["id"], "metadata": book["metadata"], "asset": store_part(root, book),
-            "slotCount": sum(s.get("aliasOf") is None for s in sections),
-            "preview": first.get("chapterSynthesis") or first.get("summary", ""),
+            **({"small": 1} if small != cover and (root / small).is_file() else {}),
+            "id": book["id"], "metadata": {key: book["metadata"][key] for key in
+                ("authors", "displayAuthor", "displayTitle", "coverFile", "category") if key in book["metadata"]},
+            "asset": store_part(root, book),
+            "counts": counts,
+            "preview": book.get("deepReview", {}).get("thesis") or first.get("chapterSynthesis") or "",
         })
-    render({"books": catalog, "crossBookTopics": topics,
+    by_id = {b["id"]: b for b in books}
+    for topic in topics:
+        excerpts = []
+        for ref in topic["sources"]:
+            section = by_id[ref["book"]]["sections"][ref["chapter"]]
+            excerpts.append([section["title"], section["highlights"][ref["highlight"]]])
+        topic["excerptAsset"] = store_part(root, excerpts)
+    render({"books": catalog, "outlineAsset": store_part(root, outlines(books)), "crossBookTopics": topics,
+            "firstDay": extras["firstDay"], "practiceAsset": store_part(root, practice(books)),
+            "dailyAssets": [store_part(root, batch) for batch in extras["batches"]],
             "rotationAsset": store_part(root, extras["rotation"]),
             "profileAsset": store_part(root, extras["profile"])}, output)
+
+
+def build_portable(books, output):
+    """Embed only the local jacket files referenced by the approved library."""
+    if output.resolve() == (ROOT / "index.html").resolve() or output.suffix.lower() != ".html":
+        raise ValueError("Choose a separate HTML file for the offline copy.")
+    portable = []
+    for book in books:
+        info = book["metadata"].copy()
+        cover = info.get("coverFile")
+        if cover:
+            path = (ROOT / cover).resolve()
+            mime = {".jpg": "image/jpeg", ".png": "image/png"}.get(path.suffix.lower())
+            if not mime or path.parent != (ROOT / "covers").resolve():
+                raise ValueError(f"Expected a local cover for {book['id']}")
+            info["coverFile"] = f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
+        portable.append({**book, "metadata": info})
+    build(portable, output)
 
 
 def main():
@@ -84,9 +148,16 @@ def main():
     parser.add_argument("export", type=Path, nargs="?")
     parser.add_argument("--web", type=Path, metavar="SNAPSHOT",
                         help="Split an already reviewed HTML snapshot into the web release.")
+    parser.add_argument("--portable", type=Path, metavar="OUTPUT",
+                        help="Make a self-contained HTML file from the current web snapshot.")
     args = parser.parse_args()
     try:
-        if args.web:
+        if args.portable:
+            if args.web or args.export:
+                parser.error("Use --portable on its own.")
+            books = list(snapshot_books(ROOT / "index.html"))
+            build_portable(books, args.portable)
+        elif args.web:
             if args.export:
                 parser.error("Do not mix --web and a raw export.")
             books = list(snapshot_books(args.web))

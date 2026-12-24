@@ -13,9 +13,10 @@ function persist() {
 }
 const chapterKey = (b,i) => b.id + '/' + i + '/' + fingerprint(chapterTitle(b.sections[i]));
 const ownLines = s => s.highlights.concat(s.syncedHighlights || []);
-const snippet = t => t.length > 165 ? t.slice(0,165) + '…' : t;
+const snippet = t => Array.from(t).length > 165 ? Array.from(t).slice(0,165).join('') + '…' : t;
 function resolveItem(hash) {
   const {book:b,parts:[route,n,kind,id]} = parseHash(hash);
+  if (b && !b.sections && route === "chapter") return reviewCards.get(hash) || null;
   if (!b) return null;
   const title = b.metadata.displayTitle;
   if (route === 'topic') {
@@ -32,7 +33,7 @@ function resolveItem(hash) {
   const text = kind==='popular' ? s.popularHighlights?.[id]?.text : kind==='highlight' ?
     ownLines(s)[id] : s.chapterSynthesis || s.summary || '';
   if (text == null) return null;
-  const label = kind ? (kind==='popular' ? '熱門劃線' : s.sourceLabel || '我的劃線') : '章節';
+  const label = kind ? (kind==='popular' ? '熱門劃線' : s.highlightReview ? '我的劃線' : s.sourceLabel || '我的劃線') : '章節';
   return {title:title + ' · ' + chapterTitle(s) + ' · ' + label, text,
     key:chapterKey(b,n) + (kind ? '/' + kind + '/' + fingerprint(text) : '')};
 }
@@ -43,36 +44,8 @@ function starButton(hash, savedKey) {
   return '<button class="star" data-star="' + escape(hash) + '" data-key="' + escape(key) +
     '" aria-pressed="' + on + '">' + (on ? '★ 已收藏' : '☆ 收藏') + '</button>';
 }
-function chapterControl(book, index) {
-  const key = chapterKey(book,index);
-  const done = !!journal.done[key];
-  return '<button data-done="' + index + '" aria-pressed="' + done + '">' +
-    (done ? '✓ 已讀完 · 撤銷' : '標為已讀') + '</button>';
-}
-function visited(book) {
-  const last = journal.visits[book.id];
-  if (!last) return null;
-  if (!book.sections) return last;
-  return book.sections[last.i] && last.key === chapterKey(book,last.i) ? last : null;
-}
-function progress(book, resume = true) {
-  const slots = book.sections?.map((s,i) => s.aliasOf == null ? i : -1).filter(i => i >= 0);
-  const total = slots ? slots.length : book.slotCount;
-  const done = slots ? slots.filter(i => journal.done[chapterKey(book,i)]).length :
-    Object.keys(journal.done).filter(key => key.startsWith(book.id + '/')).length;
-  const last = visited(book);
-  return '<p class="meta">已讀 ' + done + ' / ' + total + ' 節</p>' +
-    '<progress aria-label="已讀章節" value="' + done + '" max="' + Math.max(1,total) + '"></progress>' +
-    (last && resume ? '<p><a href="' + bookHash('chapter/'+last.i,book) + '">繼續閱讀 · ' +
-      escape(book.sections ? chapterTitle(book.sections[last.i]) : last.title || book.metadata.displayTitle) + '</a></p>' : '');
-}
-function recordVisit(b,i) {
-  journal.visits[b.id]={i,key:chapterKey(b,i),title:chapterTitle(b.sections[i]),time:Date.now()};
-  persist();
-}
 function savedView() {
-  const recent = books.filter(visited).sort((a,b) => visited(b).time-visited(a).time);
-  return '<h2>我的複習</h2><p class="meta">收藏與進度只存在此瀏覽器。開啟章節記下位置，按「標為已讀」才計入完成。</p>' +
+  return '<h2>我的複習</h2><p class="meta">收藏只保存在此瀏覽器。點選標題可回到原文。</p>' +
     '<div class="tags"><a href="#profile">個人認知畫像</a><a href="#daily">每日溫故</a></div>' +
     (location.protocol === 'file:' && location.pathname?.includes('/.weread-local/') ?
       '<article class="section-heading"><h3>微信讀書增量同步</h3><p>在專案目錄執行 <code>python3 -B sync_weread.py preview</code> 更新清單。確認比對日期後再選擇匯入項目。</p>' +
@@ -83,10 +56,7 @@ function savedView() {
       return '<article>' + (item && item.key === key ?
         '<h3><a href="' + escape(hash) + '">' + escape(item.title) + '</a></h3><p>' + escape(snippet(item.text)) + '</p>' :
         '<p>原文位置已變動，請重新核對。</p>') + starButton(hash,key) + '</article>';
-    }).join('') || '<p>在書頁、章節、劃線或主題旁點選「收藏」，即可在這裡重讀。</p>') +
-    '<h3 class="section-heading">最近閱讀</h3>' +
-    (recent.map(b => '<article><h3><a href="' + bookHash('home',b) + '">' + escape(b.metadata.displayTitle) +
-      '</a></h3>' + progress(b) + '</article>').join('') || '<p><a href="#library">從書架開始閱讀</a></p>');
+    }).join('') || '<p>在書頁、章節、劃線或主題旁點選「收藏」，即可在這裡重讀。</p>');
 }
 
 let readingPool;
@@ -96,21 +66,9 @@ function readingData() {
 function dayNumber(date) {
   return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) / 86400000;
 }
+const dailyCache=new Map(), reviewCards=new Map();
 function dailyItems(day) {
-  const {own,hot,chapters}=readingData();
-  const picked=[], used=new Set(),texts=new Set();
-  function pick(list,step,label) {
-    for(let i=0;i<list.length;i++) {
-      const r=list[(day*step+i)%list.length];
-      if(used.has(r.b.id) || texts.has(r.k)) continue;
-      picked.push({...r,label});
-      used.add(r.b.id);texts.add(r.k);
-      return;
-    }
-  }
-  for(let i=0;i<3;i++) pick(own, [137,313,541][i], '我的劃線');
-  pick(chapters,37,'章節摘要');
-  pick(hot,389,'熱門劃線 · 個人劃線未見同句');
+  const picked=dailyCache.get(day)?.slice() || pickReview(readingData(),day);
   const t=crossBookTopics[day%crossBookTopics.length];
   if(t) picked.push({hash:'#topic/'+t.id,label:'跨書觀點',text:t.comparison?.contrast || t.summary});
   return picked;
@@ -123,9 +81,9 @@ function dailyView() {
     items.map((item,i) => '<article class="daily"><p class="meta">' + (i+1) + ' / ' + items.length + '　' +
       item.label + '</p><h3><a href="' + item.hash + '">' + escape(resolveItem(item.hash).title) +
       '</a></h3><p>' + escape(snippet(item.text ?? resolveItem(item.hash).text)) + '</p><div class="actions"><a href="' + item.hash +
-      '">' + (item.b ? '回到原文' : '查看對照') + '</a>' + starButton(item.hash) + '</div></article>').join('') +
+      '">' + (item.b ? '回到原文' : '查看對照') + '</a>' + (item.b ? '<a href="'+bookHash('home',item.b)+'">全書摘要</a>':'') + starButton(item.hash) + '</div></article>').join('') +
     '<button data-day="' + day + '" aria-pressed="' + done + '">' +
-    (done ? '✓ 今日已溫故 · 撤銷' : '完成今日溫故') + '</button> <a href="#saved">查看收藏與進度</a>';
+    (done ? '✓ 今日已溫故 · 撤銷' : '完成今日溫故') + '</button> <a href="#saved">查看收藏</a>';
 }
 
 function profileView() {
@@ -159,37 +117,32 @@ function profileView() {
 
 function readingControls(route, i) {
   if (route==='chapter' && sections[i]) {
-    const slot = sections[i].aliasOf ?? i;
-    recordVisit(activeBook,i);
+    if (sections[i].highlightReview) return starButton(bookHash('chapter/'+i));
     for (const quote of document.querySelectorAll('#content blockquote[id]')) {
       const suffix=quote.id.replace('-','/');
       quote.insertAdjacentHTML('afterend',starButton(bookHash('chapter/'+i+'/'+suffix)));
     }
-    return starButton(bookHash('chapter/'+i)) + chapterControl(activeBook,slot);
+    return starButton(bookHash('chapter/'+i));
   }
-  if (route==='home') return starButton(bookHash('home')) + progress(activeBook,false);
+  if (route==='home') return starButton(bookHash('home'));
   if (route==='concept' || route==='topic') return starButton(location.hash);
   return '';
 }
 document.addEventListener('click', event => {
-  const button = event.target.closest('button[data-star], button[data-done], button[data-day]');
+  const button = event.target.closest('button[data-star], button[data-day]');
   if (!button) return;
-  const {star,key,done,day}=button.dataset;
+  const {star,key,day}=button.dataset;
   if (star) {
     const exists = journal.stars.some(x=>x.key===key);
     if (exists) journal.stars=journal.stars.filter(x=>x.key!==key);
     else journal.stars.unshift({hash:star,key});
     persist();
     if (location.hash==='#saved') {render();return;}
-    button.setAttribute('aria-pressed',String(!exists));
-    button.textContent=exists?'☆ 收藏':'★ 已收藏';
-  } else if (done!==undefined) {
-    const id=chapterKey(activeBook,Number(done));
-    if (journal.done[id]) delete journal.done[id];
-    else journal.done[id]=true;
-    persist();
-    button.setAttribute('aria-pressed',String(!!journal.done[id]));
-    button.textContent=journal.done[id]?'✓ 已讀完 · 撤銷':'標為已讀';
+    for (const match of document.querySelectorAll('button[data-star]')) {
+      if (match.dataset.key !== key) continue;
+      match.setAttribute('aria-pressed',String(!exists));
+      match.textContent=exists?'☆ 收藏':'★ 已收藏';
+    }
   } else {
     const n=Number(day);
     const exists=journal.days.includes(n);

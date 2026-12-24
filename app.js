@@ -33,8 +33,6 @@ function parseHash(hash) {
 const content = document.querySelector('#content');
 const rail = document.querySelector('#rail');
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const chapterTitle = chapter => (chapter.chapterContext ? chapter.chapterContext + ' / ' : '') +
-  chapter.title + (chapter.aliasOf != null ? ' · 熱門劃線' : '');
 const chapterLink = index => '<a href="' + bookHash('chapter/' + index) + '">' + escape(chapterTitle(sections[index])) + '</a>';
 const conceptLink = index => '<a href="' + bookHash('concept/' + index) + '">' + escape(topics[index][0]) + '</a>';
 const preview = document.querySelector('#link-preview');
@@ -47,6 +45,8 @@ function showPreview(link) {
   if (route === 'chapter' && chapter) {
     preview.textContent = segment === 'highlight' ? chapter.highlights.concat(chapter.syncedHighlights || [])[Number(quote)]
       : segment === 'popular' ? chapter.popularHighlights?.[Number(quote)]?.text : chapter.chapterSynthesis || chapter.summary;
+  } else if (route === 'chapter' && !chapter && (reviewCards.has(link.hash) || topicExcerpts.has(book?.id+'/'+param))) {
+    preview.textContent = reviewCards.get(link.hash)?.text || topicExcerpts.get(book?.id+'/'+param)?.lines.get(Number(quote)) || '';
   } else if (route === 'chapter' && !chapter && site.profile) {
     preview.textContent = site.profile.flatMap(g=>[g.sample,g.alternate]).find(r=>r?.hash===link.hash)?.text || '';
   } else if (route === 'concept' && topic) {
@@ -58,7 +58,7 @@ function showPreview(link) {
       ?.map(item => item.metadata.displayTitle).join('、') || '';
   } else if (route === 'home' && book) {
     preview.textContent = [book.metadata.displayAuthor, book.metadata.category,
-      book.preview || book.sections?.[0]?.chapterSynthesis || book.sections?.[0]?.summary].filter(Boolean).join(' · ');
+      book.preview || book.deepReview?.thesis || book.sections?.[0]?.chapterSynthesis || book.sections?.[0]?.summary].filter(Boolean).join(' · ');
   } else {
     return;
   }
@@ -89,32 +89,38 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') hidePreview(document.activeElement);
 });
 window.addEventListener('scroll', () => hidePreview(), {passive:true});
-function bookCover(book, eager = true) {
+// Native image lazy loading may fetch the entire shelf on a fast connection.
+const coverObserver=typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
+  for(const {target:img,isIntersecting} of entries) {
+    if(!isIntersecting || !img.isConnected)continue;
+    coverObserver.unobserve(img);
+    if(img.dataset.large)img.srcset=img.dataset.large+' 2x';
+    img.src=img.dataset.src;
+  }
+},{rootMargin:'100px 0px'}):null;
+function bookCover(book, eager = true, shelf = false) {
   const info = book.metadata;
-  return '<div class="book-cover' + (info.coverFile ? ' has-cover' : '') + '" aria-hidden="true">' +
-    (info.coverFile ? '<img src="' + escape(info.coverFile) + '" alt="" ' +
+  const large=info.coverFile;
+  const small=shelf && book.small && large?large.replace('covers/','covers/small-'):null;
+  const deferred=!eager && coverObserver && book.asset;
+  const file=(deferred?'data-src':'src')+'="'+escape(small || large || '')+'"';
+  const variant=small?(deferred?' data-large="'+escape(large)+'"':' srcset="'+escape(large)+' 2x"'):'';
+  return '<div class="book-cover' + (large ? ' has-cover' : '') + '" aria-hidden="true">' +
+    (large ? '<img '+file+variant+' alt="" ' +
       (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" fetchpriority="low"') + ' decoding="async">' : '') +
     '<span>' + escape(info.displayTitle) + '</span></div>';
-}
-function bookDetails(info) {
-  const publication = [info.publisher, info.year && info.year + ' 年', info.edition].filter(Boolean).join(' · ');
-  const authors = info.authors.map(author =>
-    '<a href="' + authorHash(author) + '">' + escape(author) + '</a>').join('、');
-  return (authors ? '<p>' + authors + '</p>' : '') +
-    (publication ? '<p class="meta">' + escape(publication) + '</p>' : '');
 }
 document.addEventListener('error', event => {
   if (event.target.matches?.('.book-cover img')) event.target.parentElement.classList.remove('has-cover');
 }, true);
 function bookShelf(items) {
   return '<div class="shelf">' + items.map((book,i) => {
-    const info = book.metadata;
-    return '<article class="book-card">' + bookCover(book,i<3) + '<div><h3><a href="' +
-      bookHash('home', book) + '">' + escape(info.displayTitle) + '</a></h3>' +
-      bookDetails(info) + '<p class="meta">' + escape(info.category) + ' · ' +
-      (info.chapterCount || info.sectionCount) + ' 節 · ' + info.highlightCount + ' 則劃線</p>' +
-      (visited(book) ? progress(book) : '') +
-      '</div></article>';
+    const info=book.metadata, home=bookHash('home',book);
+    return '<article class="book-card"><a class="jacket" href="'+home+'" aria-label="複習 '+escape(info.displayTitle)+'">'+
+      bookCover(book,i<3,true)+'</a><div><h3><a href="'+home+'">'+escape(info.displayTitle)+'</a></h3>'+
+      '<p class="byline">'+authorLinks(book)+'</p><div class="metrics">'+statLine(book)+'</div>'+
+      '<div class="shortcuts"><a href="'+home+'">全書</a><a href="'+bookHash('five',book)+'">五分鐘</a><a href="'+bookHash('chapters',book)+'">逐章</a>'+
+      '<a href="'+bookHash('chapters/popular',book)+'">逐章熱門</a></div></div></article>';
   }).join('') + '</div>';
 }
 function popularHighlights(chapter) {
@@ -132,43 +138,6 @@ function reviewPoints(review) {
     '<li><span class="meta">' + escape(point.source) + '</span> ' + escape(point.text) + '</li>').join('') + '</ul>';
 }
 
-function reviewSources(chapter) {
-  if (!chapter.synthesisSources) return '';
-  const kinds = new Set(chapter.synthesisSources.map(ref => ref.kind));
-  return kinds.size > 1 ? '個人與熱門劃線' : kinds.has('highlight') ? '個人劃線' : '熱門劃線';
-}
-
-function chapterReview(chapter, index) {
-  const review = chapter.highlightReview;
-  const own = chapter.highlights.concat(chapter.syncedHighlights || []);
-  const summary = chapter.chapterSynthesis;
-  const refs = chapter.synthesisSources || review.points;
-  const sources = refs.map(point => {
-    const target = point.chapter ?? index;
-    const label = point.kind === 'highlight' ? '我的劃線' : '熱門劃線';
-    const context = target === index ? '' : ' · ' + chapterTitle(sections[target]);
-    return '<li><a href="' + bookHash('chapter/' + target + '/' + point.kind + '/' + point.index) + '">' +
-      escape(label + ' ' + (point.index + 1) + context) + '</a>' + (summary ? '' : ' · ' + escape(point.text)) + '</li>';
-  }).join('');
-  const originals = own.map((text, i) => '<blockquote tabindex="-1" id="highlight-' + i +
-    '" lang="zh-Hans">' + escape(text) + '</blockquote>').join('');
-  const related = refs.some(ref => ref.chapter != null && ref.chapter !== index);
-  const count = '本頁有 ' + review.own + ' 則個人劃線、' + review.popular + ' 則熱門劃線' +
-    (related ? ' · 摘要亦參考同章其他條目' : '');
-  return '<h2>' + escape(chapterTitle(chapter)) + '</h2><article><h3>' +
-    (summary ? '章節摘要' : '章節重點節錄') + '</h3><p class="meta">' +
-    count + '</p>' +
-    (chapter.needsReview ? '<p class="scope">本節有新增劃線，以下保留上次整理的摘要，待補充。</p>' : '') +
-    (summary ? '<p>' + escape(summary) + '</p>' : '') +
-    (summary ? '<p class="meta">對照原文</p>' : '') +
-    '<ul>' + sources + '</ul></article><div class="highlight-columns"><article><h3>我的劃線</h3>' +
-    (originals || '<p>目前沒有對應的個人劃線。</p>') + '</article>' +
-    popularHighlights(chapter) + '</div><div class="tags">' +
-    chapter.concepts.map(conceptLink).join('') + '</div><div class="jump">' +
-    (index > 0 ? chapterLink(index - 1) : '') +
-    (index < sections.length - 1 ? chapterLink(index + 1) : '') + '</div>';
-}
-
 function bookPopularSamples(book) {
   const items = book.popularBookSamples;
   if (!items?.length) return '';
@@ -183,7 +152,7 @@ function sourceLinks(book, refs = []) {
   if (!refs.length) return '';
   return '<div class="tags sources">' + refs.map(({chapter, kind, index}) => {
     const label = kind === 'highlight' ? '我的劃線' : '熱門劃線';
-    const title = chapterTitle(book.sections[chapter]);
+    const title = book.sections ? chapterTitle(book.sections[chapter]) : topicExcerpts.get(book.id+'/'+chapter)?.title || '';
     return '<a href="' + bookHash('chapter/' + chapter + '/' + kind + '/' + index, book) +
       '">' + label + ' · ' + escape(title) + ' · ' + (index + 1) + '</a>';
   }).join('') + '</div>';
@@ -191,45 +160,11 @@ function sourceLinks(book, refs = []) {
 
 function deepReview(book) {
   const review = book.deepReview;
-  return '<article class="deep"><h3>' + escape(review.question) + '</h3><p>' + escape(review.thesis) +
-    '</p><ol>' + review.points.map(point => '<li><strong>' +
+  return '<article class="deep"><h3>' + escape(review.question) + '</h3><ol>' + review.points.map(point => '<li><strong>' +
       conceptLink(topics.findIndex(([name]) => name === point.name)) + '</strong><p>' +
       escape(point.text) + '</p>' + sourceLinks(book, point.refs) + '</li>').join('') +
     '</ol><div class="scope"><h4>適用邊界</h4><p>' + escape(review.limit) +
     '</p><h4>複習時可以試試</h4><p>' + escape(review.application) + '</p></div></article>';
-}
-
-function bookReview(book) {
-  const indices = book.highlightReviewChapters.filter(i => sections[i].aliasOf == null ||
-    !sections[sections[i].aliasOf]?.chapterSynthesis);
-  if (!indices?.length) return '';
-  const summarized = indices.filter(i => sections[i].chapterSynthesis).length;
-  const paired = indices.filter(i => {
-    const chapter = sections[i];
-    return chapter.highlightReview.own && chapter.highlightReview.popular ||
-      new Set(chapter.synthesisSources?.map(ref => ref.kind)).size === 2;
-  }).length;
-  const synthesis = book.highlightSynthesis;
-  const samples = indices.length <= 3 ? indices : [
-    indices[0], indices[Math.floor(indices.length / 2)], indices.at(-1),
-  ];
-  const bookExcerpts = synthesis ? '' : samples.map(i => '<article><h4>' + chapterLink(i) +
-    '</h4>' + reviewPoints(sections[i].highlightReview) + '</article>').join('');
-  const summaries = indices.map(i => {
-    const s = sections[i];
-    const sources = reviewSources(s);
-    return '<article><h3>' + chapterLink(i) + '</h3>' +
-      (sources ? '<p class="meta">' + sources + '</p>' : '') +
-      (s.chapterSynthesis ? '<p>' + escape(s.chapterSynthesis) + '</p>' : reviewPoints(s.highlightReview)) +
-      '</article>';
-  }).join('');
-  return '<section><h3 class="section-heading">' + (book.deepReview ? '全書深度摘要' : '全書重點') + '</h3><p class="meta">依目前可用劃線整理 · ' +
-    indices.length + ' 節有素材 · ' + summarized + ' 節已整理摘要 · ' + paired + ' 節兼有個人與熱門劃線</p>' +
-    (indices.some(i => sections[i].needsReview || !sections[i].chapterSynthesis) ?
-      '<p class="scope">部分章節尚待整理，全書重點可能未涵蓋最新劃線。</p>' : '') +
-    (book.deepReview ? deepReview(book) : synthesis ? '<article><ol>' + synthesis.map(point => '<li>' + escape(point) + '</li>').join('') +
-      '</ol></article>' : '<h4>全書重點節錄</h4>' + bookExcerpts) + '<div class="tags">' +
-    topics.map((_, i) => conceptLink(i)).join('') + '</div><h3 class="section-heading">各章重點索引</h3>' + summaries + '</section>';
 }
 
 function comparison(topic) {
@@ -243,7 +178,9 @@ function comparison(topic) {
         '</a></h4><p class="meta">' + authorLinks(b) + '</p><p>' + escape(side.text) + '</p>' +
         sourceLinks(b, [{chapter:src.chapter, kind:'highlight', index:src.highlight}]) + '</article>';
     }).join('') + '</div><h4>放在一起看</h4><p>' + escape(pair.contrast) +
-    '</p><h4>帶回日常</h4><p>' + escape(pair.practice) + '</p></section>';
+    '</p><h4>什麼情況下用哪個角度？</h4><p>' + escape(pair.context) +
+    '</p><h4>帶回日常</h4><p>' + escape(pair.practice) + '</p>' +
+    (['risk','market-cycles','decision-making'].includes(topic.id)?forecastLink:'')+'</section>';
 }
 
 const authorLinks = book => book.metadata.authors.map(name =>
@@ -317,7 +254,7 @@ function graphView(kind, id) {
 }
 
 function renderTopics() {
-  return '<h2>知識點索引</h2><div class="tags"><a href="#graph">知識關聯圖譜</a><a href="#authors">作者觀點</a></div><div class="section-heading grid">' + crossBookTopics.map(topic =>
+  return '<h2>知識點索引</h2><div class="tags">' + forecastLink + '<a href="#graph">知識關聯圖譜</a><a href="#authors">作者觀點</a></div><div class="section-heading grid">' + crossBookTopics.map(topic =>
     '<article><h3><a href="#topic/' + topic.id + '">' + escape(topic.title) +
     '</a></h3><p>' + escape(topic.summary) + '</p><p class="meta">' +
     new Set(topic.sources.map(source => source.book)).size + ' 本書 · ' + topic.relations.length + ' 個關聯</p></article>').join('') + '</div>';
@@ -337,14 +274,15 @@ function renderTopic(topic) {
   if (!topic) return '<h2>找不到主題</h2><p><a href="#topics">返回知識點索引</a></p>';
   const passages = topic.sources.map(({book: id, chapter, highlight, guide}) => {
     const book = booksById.get(id);
-    const section = book.sections[chapter];
+    const section = book.sections?.[chapter];
+    const cached=topicExcerpts.get(id+'/'+chapter);
     const hash = bookHash('chapter/' + chapter + '/highlight/' + highlight, book);
-    const text = section.highlights[highlight];
+    const text = section?.highlights[highlight] ?? cached.lines.get(highlight);
     const excerpt = !guide && text.length > 240 ? text.slice(0, 240).trimEnd() + '…' : text;
     return '<article><h3>' + escape(book.metadata.displayTitle) +
       '</h3><p class="meta">' + escape(book.metadata.displayAuthor) + '</p>' +
       (guide ? '<p>' + escape(guide) + '</p>' : '') + '<blockquote lang="zh-Hans">' + escape(excerpt) +
-      '</blockquote><p><a href="' + hash + '">查看原始劃線 · ' + escape(section.title) + '</a></p></article>';
+      '</blockquote><p><a href="' + hash + '">查看原始劃線 · ' + escape(section?.title ?? cached.title) + '</a></p></article>';
   }).join('');
   return '<p><a href="#topics">返回知識點索引</a></p><h2>' + escape(topic.title) +
     '</h2><p><a href="#graph/topic/' + topic.id + '">探索關聯圖譜</a></p>' + comparison(topic) + '<article><h3>摘要</h3><p>' + escape(topic.summary) +
@@ -360,30 +298,36 @@ function relatedTopics(book) {
   const related = topicsByBook.get(book.id) || [];
   if (!related.length) return '';
   return '<section><h3 class="section-heading">相關跨書主題</h3><div class="tags">' +
-    related.map(topic => '<a href="#topic/' + topic.id + '">' + escape(topic.title) + '</a>').join('') +
+    (forecastBooks.has(book.id)?forecastLink:'')+related.map(topic => '<a href="#topic/' + topic.id + '">' + escape(topic.title) + '</a>').join('') +
     '</div></section>';
 }
 
 function render() {
+  currentList=null;
   const state = parseHash(location.hash || '#library');
   const [requestedRoute, parameter, segment, quote] = state.parts;
   const route = state.book ? requestedRoute : 'library';
   activeBook = state.book || books[0];
+  if(!['chapter','chapters'].includes(route) || switchTarget?.book!==activeBook.id)switchTarget=null;
   ({sections, metadata} = activeBook);
   topics = Object.entries(activeBook.concepts || {});
-  const onTopics = ['author','authors','topics','topic','graph'].includes(route);
+  const onTopics = ['author','authors','topics','topic','graph','forecast'].includes(route);
   const readingTitles = new Map([['saved','我的複習'],['daily','每日溫故'],['profile','個人認知畫像']]);
   const onShelf = route === 'library' || readingTitles.has(route) || onTopics;
   const author = route === 'author' ? decodeAuthor(parameter) : '';
   toc.hidden = onShelf;
   rail.hidden = onShelf || !topics.length;
-  chapterList.innerHTML = toc.hidden ? '' : sections.map((_, index) => chapterLink(index)).join('');
+  document.querySelector('.booknav').hidden=toc.hidden;
+  const label=document.querySelector('#book-name');
+  label.textContent=metadata.displayTitle;
+  label.href=bookHash('home');
+  chapterList.innerHTML = toc.hidden || route==='chapters' ? '' : orderSections(activeBook).map(tocEntry).join('');
   for (const link of document.querySelectorAll('header [data-mode]')) {
     if (['library','topics','saved','daily'].includes(link.dataset.mode)) continue;
     link.hidden = toc.hidden || (link.dataset.mode === 'concepts' && !topics.length);
     link.href = bookHash(link.dataset.mode);
   }
-  const pageTitle = readingTitles.get(route) || author || ({authors:'作者觀點',graph:'知識關聯圖譜'})[route]
+  const pageTitle = readingTitles.get(route) || author || ({forecast:'面對預測',authors:'作者觀點',graph:'知識關聯圖譜'})[route]
     || (onTopics ? crossBookTopicsById.get(parameter)?.title || '跨書主題' : onShelf ? '書架' : metadata.displayTitle);
   document.title = pageTitle + '｜讀書複習';
   hidePreview();
@@ -405,6 +349,9 @@ function render() {
     case 'graph':
       body = graphView(parameter, segment);
       break;
+    case 'forecast':
+      body = forecastView();
+      break;
     case 'topics':
       body = renderTopics();
       break;
@@ -423,12 +370,17 @@ function render() {
         break;
       }
       const original = chapter.highlights.map((text, i) => '<blockquote tabindex="-1" id="highlight-' + i + '" lang="zh-Hans">' + escape(text) + '</blockquote>').join('');
-      body = '<h2>' + escape(chapter.title) + '</h2><article><p class="meta">' + escape(chapter.summaryLabel || '複習摘要') + '</p><p>' + escape(chapter.chapterSynthesis || chapter.summary) + '</p><p class="refs">對應' + escape(chapter.sourceLabel || '原始劃線') + ' ' + chapter.references.map(ref => highlightLink(index, ref)).join(' ') + '</p><div class="tags">' + chapter.concepts.map(conceptLink).join('') + '</div></article><article><section aria-labelledby="highlights-title"><h3 id="highlights-title">' + escape(chapter.sourceLabel || '原始劃線') + '（' + chapter.highlights.length + ' 則）</h3>' + original + '</section></article>' + popularHighlights(chapter) + '<div class="jump">' + (index > 0 ? chapterLink(index-1) : '') + (index < sections.length-1 ? chapterLink(index+1) : '') + '</div>';
+      body = '<h2>' + escape(chapter.title) + '</h2><article><p class="meta">' + escape(chapter.summaryLabel || '複習摘要') + '</p><p>' + escape(chapter.chapterSynthesis || chapter.summary) + '</p><p class="refs">對應' + escape(chapter.sourceLabel || '原始劃線') + ' ' + chapter.references.map(ref => highlightLink(index, ref)).join(' ') + '</p><div class="tags">' + chapter.concepts.map(conceptLink).join('') + '</div></article><article><section aria-labelledby="highlights-title"><h3 id="highlights-title">' + escape(chapter.sourceLabel || '原始劃線') + '（' + chapter.highlights.length + ' 則）</h3>' + original + '</section></article>' + popularHighlights(chapter) + chapterNav(activeBook,index);
       break;
     }
+    case 'compare':
+      body=differenceView(activeBook,parameter,segment);
+      break;
+    case 'five':
+      body=fiveMinutes(activeBook);
+      break;
     case 'chapters':
-      body = '<h2>按章閱讀</h2><nav class="grid chapter-grid" aria-label="選擇章節">' +
-        sections.map((_, i) => chapterLink(i)).join('') + '</nav>';
+      body = renderIndex(activeBook,parameter,segment==='picks');
       break;
     case 'concepts':
       body = '<h2>概念索引</h2><div class="grid">' + topics.map(([name, description], i) => '<article><h3>' + conceptLink(i) + '</h3><p>' + escape(description) + '</p></article>').join('') + '</div>';
@@ -456,20 +408,12 @@ function render() {
       break;
     }
   }
-  if (!body) {
-    const first = activeBook.id === 'marks' ? 2 : 0;
-    const review = topics.length
-      ? '<div class="grid">' + topics.slice(0, 3).map(([_, description], i) =>
-        '<section class="card"><h3>' + conceptLink(i) + '</h3><p>' + escape(description) + '</p></section>').join('') + '</div>'
-      : sections.filter(section => !section.sourceLabel || section.sourceLabel === '原始劃線').slice(0, 3)
-        .map(section => '<article><h3>' + chapterLink(sections.indexOf(section)) + '</h3><p>' + escape(section.chapterSynthesis || section.summary) + '</p></article>').join('');
-    body = '<section class="hero book-hero">' + bookCover(activeBook) + '<div><h1>' +
-      escape(metadata.displayTitle) + '</h1>' + bookDetails(metadata) + '<div class="actions"><a class="button primary" href="' +
-      bookHash('chapter/' + (visited(activeBook)?.i ?? first)) + '">' + (visited(activeBook) ? '接續閱讀' : '開始閱讀') + '</a><a class="button" href="#graph/book/' + activeBook.id + '">書籍關聯</a></div></div></section>' +
-      (activeBook.highlightReviewChapters?.length ? bookReview(activeBook) :
-        '<h3 class="section-heading">' + (topics.length ? '三分鐘複習' : '重點節錄') + '</h3>' + review) + bookPopularSamples(activeBook) + relatedTopics(activeBook);
-  }
+  if (!body) body=quickReview(activeBook);
+  coverObserver?.disconnect();
   content.innerHTML = body;
+  if(coverObserver && route==='library'){
+    for(const img of content.querySelectorAll('img[data-src]'))coverObserver.observe(img);
+  }
   const controls = readingControls(route, index);
   if (controls) document.querySelector('#content h1, #content h2')?.insertAdjacentHTML?.('afterend',
     '<div class="reading-controls">' + controls + '</div>');
@@ -477,23 +421,37 @@ function render() {
   const related = route === 'chapter' && sections[index] ? sections[index].concepts : topics.map((_, i) => i);
   rail.innerHTML = '<h3>' + (route === 'chapter' ? '本章概念' : '跨章概念') + '</h3>' + related.map(conceptLink).join('');
 
-  const mode = onTopics ? 'topics' : ({profile:'saved',chapter:'chapters',concept:'concepts'}[route] || route || 'home');
+  rail.hidden=onShelf || !related.length;
+  const mode = onTopics ? 'topics' : ({profile:'saved',chapter:'chapters',concept:'concepts',five:'home',compare:'home'}[route] || route || 'home');
   document.querySelectorAll('[data-mode], #chapter-list a').forEach(link => {
-    if (link.dataset.mode === mode || (route === 'chapter' && link.hash === bookHash('chapter/' + index))) link.setAttribute('aria-current','page');
+    if (link.dataset.mode === mode || (route === 'chapter' && link.hash === bookHash('chapter/' + (sections[index]?.aliasOf??index)))) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
-  const target = route === 'chapter' && ['highlight', 'popular'].includes(segment) && /^\d+$/.test(quote)
+  if (document.documentElement) {
+    const height=document.querySelector('header').getBoundingClientRect().height;
+    document.documentElement.style.setProperty('--bar',height+'px');
+  }
+  const current=chapterList.querySelector?.('[aria-current]');
+  if (current) revealToc(current);
+  const column=segment==='hot'?'col-popular':segment==='mine'?'col-highlight':null;
+  const target = route === 'chapter' && column ? document.getElementById(column) : route === 'chapter' && ['highlight', 'popular'].includes(segment) && /^\d+$/.test(quote)
     ? document.getElementById(segment + '-' + quote) : null;
   if (target) {
-    target.focus({preventScroll:true});
-    target.scrollIntoView({block:'start'});
+    focusPassage(target);
   } else {
     window.scrollTo(0,0);
   }
+  mountIndex();
 }
+function revealToc(current) {
+    const pane=window.innerWidth<=690?chapterList:chapterList.closest('aside');
+    const box=current.getBoundingClientRect(),area=pane.getBoundingClientRect();
+    if(box.left<area.left || box.right>area.right) pane.scrollLeft+=box.left-area.left-8;
+    if(box.top<area.top || box.bottom>area.bottom) pane.scrollTop+=box.top-area.top-area.height/3;
+  }
 // Share requests across routes. A superseded navigation may populate the cache
 // but must never replace a newer page or change its recorded reading position.
-const pendingParts = new Map();
+const pendingParts = new Map(), topicExcerpts=new Map();
 function receivePart(payload) {
   document.currentScript.readingPayload = payload;
 }
@@ -533,16 +491,53 @@ async function loadRoute({book,parts:[route,param,segment]}) {
   if (!book) return;
   let required;
   switch(route) {
+    case 'forecast':
+      required = Array.from(forecastBooks.keys(),id=>booksById.get(id));
+      break;
+    case 'five':
+      await Promise.all([loadBook(book), (async()=>{
+        if(site.practiceAsset) site.practice ??= await loadPart(site.practiceAsset);
+      })()]);
+      return;
     case 'profile':
       site.profile ??= await loadPart(site.profileAsset);
       return;
-    case 'daily':
+    case 'daily': {
+      const day=dayNumber(new Date()), offset=day-site.firstDay;
+      if(dailyCache.has(day)) return;
+      const path=site.dailyAssets?.[Math.floor(offset/15)];
+      if(path) {
+        try {
+          const cards=(await loadPart(path))[offset%15];
+          const rows=cards.map(card=>({...card,b:parseHash(card.hash).book}));
+          for(const card of rows) reviewCards.set(card.hash,card);
+          dailyCache.set(day,rows);
+          return;
+        } catch { /* A missing preview batch can use the full rotation. */ }
+      }
       readingPool ??= expandRotation(await loadPart(site.rotationAsset));
-      required = dailyItems(dayNumber(new Date())).map(row => row.b);
+      required = dailyItems(day).map(row => row.b);
       break;
-    case 'topic':
-      required = crossBookTopicsById.get(param)?.sources.map(s => booksById.get(s.book)) || [];
+    }
+    case 'topic': {
+      const topic=crossBookTopicsById.get(param);
+      if(!topic) return;
+      if(topic.excerptAsset) {
+        if(topic.ready) return;
+        try {
+          const rows=await loadPart(topic.excerptAsset);
+          topic.sources.forEach(({book,chapter,highlight},i)=>{
+            const key=book+'/'+chapter;
+            if(!topicExcerpts.has(key)) topicExcerpts.set(key,{title:rows[i][0],lines:new Map()});
+            topicExcerpts.get(key).lines.set(highlight,rows[i][1]);
+          });
+          topic.ready=true;
+          return;
+        } catch { /* Fall back to the canonical passages. */ }
+      }
+      required = topic.sources.map(s => booksById.get(s.book));
       break;
+    }
     case 'author':
       required = booksByAuthor.get(decodeAuthor(param)) || [];
       break;
@@ -571,24 +566,29 @@ async function navigate() {
   }
   const loading = setTimeout(() => {
     if (navigation !== current) return;
-    rail.hidden = toc.hidden = true;
+    document.querySelector('.booknav').hidden=rail.hidden = toc.hidden = true;
     hidePreview();
     content.innerHTML = '<p role="status">正在載入' + (hash.startsWith('#book/') && state.book ?
       '《' + escape(state.book.metadata.displayTitle) + '》' : '閱讀內容') + '…</p>';
     window.scrollTo(0,0);
   }, 120);
   try {
-    await loadRoute(state);
+    const needsOrder=hash.startsWith('#book/') && site.outlineAsset && !site.outlines;
+    await Promise.all([loadRoute(state),needsOrder && loadPart(site.outlineAsset).then(data=>{site.outlines=data;})]);
     if (navigation === current && (location.hash || '#library') === hash) render();
   } catch (error) {
     if (navigation !== current) return;
-    rail.hidden = toc.hidden = true;
+    document.querySelector('.booknav').hidden=rail.hidden = toc.hidden = true;
     content.innerHTML = '<p role="alert">閱讀內容暫時無法載入。</p><button id="retry-load">重新載入</button>　<a href="#library">回到書架</a>';
     document.querySelector('#retry-load').onclick = navigate;
     console.error(error);
   } finally {
     clearTimeout(loading);
   }
+}
+if (typeof ResizeObserver !== 'undefined') {
+  const header=document.querySelector('header');
+  new ResizeObserver(()=>document.documentElement.style.setProperty('--bar',header.getBoundingClientRect().height+'px')).observe(header);
 }
 window.addEventListener('hashchange', navigate);
 navigate();

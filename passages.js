@@ -46,5 +46,36 @@ function profileStats(stats) {
   });
 }
 
+function pickReview({own,hot,chapters},day) {
+  const picked=[], used=new Set(),texts=new Set();
+  function pick(list,step,label) {
+    for(let i=0;i<list.length;i++) {
+      const r=list[(day*step+i)%list.length];
+      if(used.has(r.b.id) || texts.has(r.k)) continue;
+      picked.push({...r,label});
+      used.add(r.b.id);texts.add(r.k);
+      return;
+    }
+  }
+  for(let i=0;i<3;i++) pick(own, [137,313,541][i], '我的劃線');
+  pick(chapters,37,'章節摘要');
+  pick(hot,389,'熱門劃線 · 個人劃線未見同句');
+  return picked;
+}
+
+const chapterTitle = chapter => (chapter.chapterContext ? chapter.chapterContext + ' / ' : '') +
+  chapter.title + (chapter.aliasOf != null ? ' · 熱門劃線' : '');
+function materialCounts(b) {
+  const totals={reviews:0,notes:0,mine:0,hot:0};
+  for (const s of b.sections) {
+    if (s.highlightReview || s.popularOnly || !s.sourceLabel || s.sourceLabel==='原始劃線') {
+      if (s.aliasOf == null) totals.reviews++;
+      totals.mine+=s.highlights.length+(s.syncedHighlights?.length||0);
+      totals.hot+=s.popularHighlights?.length||0;
+    } else totals.notes++;
+  }
+  return totals;
+}
+
 // Share exactly the same selection rules with the offline page and the web packer.
-if (typeof module !== 'undefined' && module.exports) module.exports={collectPassages,profileStats,fingerprint};
+if (typeof module !== 'undefined' && module.exports) module.exports={collectPassages,profileStats,fingerprint,pickReview,chapterTitle,materialCounts};
