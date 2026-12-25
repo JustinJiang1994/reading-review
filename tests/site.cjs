@@ -17,7 +17,7 @@ const document = {querySelector:node,querySelectorAll:()=>[],addEventListener(){
 const ctx = {document,window:{addEventListener(){},scrollTo(){},innerWidth:1200,innerHeight:900},location:{hash:'#library'}};
 const source = html.slice(html.lastIndexOf('<script>')+8,html.lastIndexOf('</script>'));
 assert(source.includes('function chapterReview'));
-vm.runInNewContext(source+'\nthis.app={render,showPreview,books,escape,materialCounts,resolveItem,dailyItems,orderSections,sectionPicks,tenPassages,compareLines,sourceHash,rowText,lineKey}',ctx);
+vm.runInNewContext(source+'\nthis.app={render,showPreview,books,escape,materialCounts,resolveItem,dailyItems,orderSections,secondary,ancillary,indexModel,sectionPicks,minutePlan,fivePlan,compareLines,sourceHash,rowText,lineKey}',ctx);
 const library=JSON.parse(data);
 if(library.rotationAsset) {
   assert(!library.books.some(b=>b.sections));
@@ -38,7 +38,11 @@ if(library.rotationAsset) {
     assert.deepEqual(JSON.parse(JSON.stringify(ctx.app.materialCounts(book))),JSON.parse(JSON.stringify(book.counts)),book.id);
   }
   for(const topic of library.crossBookTopics) {
-    const excerpts=part(topic.excerptAsset);
+    const {details,rows:excerpts}=part(topic.excerptAsset);
+    assert.equal(topic.contrast,details.comparison.contrast);
+    Object.assign(topic,details);
+    ctx.topic=topic;
+    vm.runInNewContext('Object.assign(crossBookTopicsById.get(topic.id),topic)',ctx);
     topic.sources.forEach(({book,chapter,highlight},i)=>{
       const s=library.books.find(b=>b.id===book).sections[chapter];
       assert.deepEqual(excerpts[i],[s.title,s.highlights[highlight]]);
@@ -60,6 +64,9 @@ if(library.rotationAsset) {
       });
     }
   }
+  ctx.minutes=part(library.minuteAsset);
+  ctx.guides=library.guides.map(g=>({...g,data:part(g.asset)}));
+  vm.runInNewContext('site.minutes=minutes;site.guides=guides',ctx);
   ctx.practice=part(library.practiceAsset);
   ctx.outlines=part(library.outlineAsset);
   vm.runInNewContext('site.practice=practice;site.outlines=outlines',ctx);
@@ -74,20 +81,76 @@ if(library.rotationAsset) {
   assert(compare,'on-demand review index must match offline rotation and profile');
 }
 let links=0, reviews=0, books=0, peaks=0;
+let continueLines=0, directStarts=0, minuteProofs=0, fiveProofs=0;
+const starts=require('../body-starts.json');
+const proofKeys=require('../point-evidence.json');
+const edits=require('../chapter-edits.json');
 function route(hash) {ctx.location.hash=hash;ctx.app.render();return node('#content').innerHTML}
 function preview(hash,text) {
  ctx.app.showPreview({hash,getBoundingClientRect(){return {left:10,bottom:10}},setAttribute(){}});
  assert.equal(node('#link-preview').textContent,text);
 }
 const unique={both:0,mine:0,hot:0};
-let excerpts=0, topThree=0;
-const {sectionPicks,tenPassages,compareLines,sourceHash,rowText,lineKey}=ctx.app;
+let excerpts=0, topThree=0, minuteQuotes=0, combined=0, expanded=0, personal=0, trails=0;
+function checkQuotes(view,book,kind) {
+ const matches=[...view.matchAll(/<blockquote lang="zh-Hans">([\s\S]*?)<\/blockquote>\s*(?:<div class="line-meta">)?<a [^>]*?href="([^"]+)"/g)];
+ assert.equal(matches.length,(view.match(/<blockquote/g)||[]).length);
+ for(const [,html,url] of matches) {
+   assert.equal(html,ctx.app.escape(ctx.app.resolveItem(url).text),url);
+   if(kind)assert(url.includes('/'+kind+'/'),url);
+   if(book)assert(url.startsWith('#book/'+book.id+'/'),url);
+ }
+ return matches;
+}
+
+const {sectionPicks,minutePlan,fivePlan,compareLines,sourceHash,rowText,lineKey}=ctx.app;
 for(const b of ctx.app.books) {
  const base='#book/'+b.id+'/';
  const home=route(base+'home'); books++;
  assert(!home.includes('已讀') && !home.includes('接續閱讀'));
+ const brief=route(base+'minute');
+ assert.equal((brief.match(/<li>/g)||[]).length,3,b.id);
+ const lines=checkQuotes(brief,b);
+ assert.equal(lines.length,5,b.id);
+ assert.equal(new Set(lines.map(([,t])=>lineKey(t))).size,5,b.id);
+ for(const k of ['highlight','popular'])assert(lines.some(([,t,url])=>url.includes('/'+k+'/')),b.id);
+ minuteQuotes+=lines.length;
+ const minute=minutePlan(b),full=fivePlan(b);
+ assert.equal(minute.evidence.size,3,b.id);
+ assert.equal(full.evidence.size,b.deepReview.points.length,b.id);
+ minuteProofs+=minute.evidence.size;
+ fiveProofs+=full.evidence.size;
+ const following=route(base+'five/more');
+ const later=checkQuotes(following,b);
+ assert.equal(later.length,10,b.id);
+ assert.equal(new Set([...lines,...later].map(([,t,url])=>lineKey(ctx.app.resolveItem(url).text))).size,15,b.id);
+ continueLines+=later.length;
+ assert(brief.includes('href="'+base+'five/more"'));
+ for(const [i,edit] of Object.entries(edits[b.id]||{})) {
+   assert.equal(b.sections[i].title,edit.title,b.id);
+   assert.equal(b.sections[i].chapterSynthesis,edit.text,b.id);
+ }
+ const inline=checkQuotes(brief.split('</ol>')[0],b);
+ assert.equal(inline.length,3);
+ for(const [i,[p,r]] of [...minute.evidence].entries())assert.equal(inline[i][2],sourceHash(r,b));
+ const mine=checkQuotes(route(base+'personal'),b,'highlight');
+ assert(mine.length,b.id);
+ assert.equal(new Set(mine.map(([,t])=>lineKey(t))).size,mine.length);
+ personal+=mine.length;
  const five=route(base+'five');
- const chosen=tenPassages(b);
+ const chosen=full.picked;
+ const core=checkQuotes(five.split('id="brief-lines"')[0],b);
+ assert.equal(core.length,b.deepReview.points.length);
+ for(const [i,p] of b.deepReview.points.entries()){
+   const r=full.evidence.get(p);
+   assert.equal(core[i][2],sourceHash(r,b));
+   const expected=proofKeys[b.id]?.[p.name];
+   if(expected){
+     const [j,kind,n,digest]=expected;
+     assert.equal(sourceHash(r,b),base+'chapter/'+j+'/'+kind+'/'+n);
+     assert.equal(crypto.createHash('sha256').update(b.sections[j].title+'\n'+rowText(b,r)).digest('hex').slice(0,24),digest);
+   }else assert.equal(r,p.refs[0]);
+ }
  assert.equal(chosen.length,10,b.id);
  assert.equal(new Set(chosen.map(r=>r.kind)).size,2,b.id);
  assert.equal(new Set(chosen.map(r=>lineKey(rowText(b,r)))).size,10,b.id);
@@ -100,7 +163,8 @@ for(const b of ctx.app.books) {
  }
  const groups=compareLines(b);
  const matched=new Set();
- for(const [tab,rows] of Object.entries(groups)){
+ for(const tab of ["both","mine","hot"]){
+   const rows=groups[tab];
    unique[tab]+=rows.length;
    for(let i=0;i<rows.length;i+=20) {
      const diff=route(base+'compare/'+tab+'/'+(i/20+1));
@@ -119,7 +183,41 @@ for(const b of ctx.app.books) {
  const picks=route(base+'chapters/all/picks');
  assert((picks.match(/data-index=/g)||[]).length<=10);
  assert(!route(base+'chapters/summary').includes('class="quote-item"'));
+ for(const mode of ['all','summary','popular']) {
+   const model=ctx.app.indexModel(b,mode,true);
+   if(model.entries.some(i=>!ctx.app.ancillary(b.sections[i])))
+     assert(!model.visible.some(i=>ctx.app.ancillary(b.sections[i])));
+ }
  const chapterIndex=route(base+'chapters');
+ const digest=ctx.app.indexModel(b,'all',false);
+ if(starts[b.id]) {
+   directStarts++;
+   assert.equal(b.sections[digest.direct].title,starts[b.id],b.id);
+   assert(digest.visible.indexOf(digest.direct)>0);
+   assert(home.includes('href="'+base+'chapter/'+digest.direct+'">直達正文'));
+   assert(chapterIndex.includes('data-anchor="'+digest.direct+'">直達正文'));
+   assert(ctx.app.indexModel(b,'all',true).visible.every(i=>digest.visible.indexOf(i)>=digest.visible.indexOf(digest.direct)));
+ }else assert.equal(digest.direct,null);
+ const rendered=checkQuotes(chapterIndex,b);
+ for(const page of [brief,five,following,chapterIndex]){
+   for(const [,first,second] of page.matchAll(/<div class="line-meta"><a href="([^"]+)">[^<]*<\/a>(?:<span>[^<]*<\/span>)?<a class="match" href="([^"]+)"/g)){
+     assert.notEqual(first.split('/')[4],second.split('/')[4]);
+     assert.equal(lineKey(ctx.app.resolveItem(first).text),lineKey(ctx.app.resolveItem(second).text));
+   }
+ }
+ const keys=rendered.map(([,t,url])=>lineKey(ctx.app.resolveItem(url).text));
+ assert.equal(new Set(keys).size,keys.length,b.id);
+ expanded+=keys.length;
+ for(const [i,pick] of digest.digests) {
+   for(const r of [...pick.hot,...pick.repeated,...(pick.personal?[pick.personal]:[])])
+     assert(chapterIndex.includes('href="'+sourceHash(r,b)+'"'),sourceHash(r,b));
+   for(const r of pick.repeated) assert(keys.includes(lineKey(rowText(b,r))));
+ }
+ if(b.id==='note-60') {
+   assert.equal(digest.visible.length,27);
+   assert(chapterIndex.includes('第一章 · 富人不为钱工作') && chapterIndex.includes(base+'chapter/18"'));
+   assert(!chapterIndex.includes('data-index="18"'));
+ }
  const chapters=b.sections;
  const list=ctx.app.orderSections(b);
  assert.equal(list.length,chapters.filter(s=>s.aliasOf==null).length);
@@ -135,7 +233,7 @@ for(const b of ctx.app.books) {
    const {hot,personal}=sectionPicks(b,j);
    assert.deepEqual(Array.from(hot,r=>r.index),expected);
    if(s.aliasOf==null) {
-     for(const r of personal?[...hot,personal]:hot)assert(chapterIndex.includes('href="'+sourceHash(r,b)+'"'),sourceHash(r,b));
+     for(const r of hot)assert(chapterIndex.includes('href="'+sourceHash(r,b)+'"'),sourceHash(r,b));
    }
    if(hot.length===3)topThree++;
    const max=Math.max(...s.popularHighlights.map(p=>p.count??-1));
@@ -144,6 +242,8 @@ for(const b of ctx.app.books) {
    assert(popular.includes(ctx.app.escape(s.popularHighlights[k].text)));
    peaks++;
  });
+ const joined=list.filter(i=>ctx.app.secondary(b,i)).length;
+ combined+=joined;
  assert.equal((chapterIndex.match(/class="entry/g)||[]).length,ctx.app.materialCounts(b).reviews);
  for(const [i,s] of chapters.entries()){
    if (!s.highlightReview)continue;
@@ -152,7 +252,8 @@ for(const b of ctx.app.books) {
    assert(s.chapterSynthesis,url);
    assert(page.includes('章節摘要')&&page.includes(ctx.app.escape(s.chapterSynthesis)),url);
    preview(url,s.chapterSynthesis);
-   if(s.aliasOf==null)assert(chapterIndex.includes(ctx.app.escape(s.chapterSynthesis)),url);
+   if(s.aliasOf==null && !ctx.app.secondary(b,i)) assert(chapterIndex.includes(ctx.app.escape(s.chapterSynthesis)),url);
+   else if(ctx.app.secondary(b,i))assert(chapterIndex.includes('href="'+url+'"'));
    assert(!page.includes('data-done='));
    const kinds=new Set(s.synthesisSources.map(r=>r.kind));
    if(kinds.size===2) assert(page.includes('id="col-popular"')&&page.includes('id="col-highlight"'),url);
@@ -178,7 +279,7 @@ for(const b of ctx.app.books) {
    }
  }
 }
-console.log({books,reviews,links,peaks});
+console.log({books,reviews,links,peaks,directStarts,minuteProofs,fiveProofs,continueLines});
 
 let deep=0, concepts=0, references=0;
 for(const b of ctx.app.books) {
@@ -190,6 +291,8 @@ for(const b of ctx.app.books) {
   for(const [i,name] of Object.keys(b.concepts).entries()) {
     concepts++;
     const page=route(base+'concept/'+i);
+    checkQuotes(page,b);
+    if((page.match(/id="idea-/g)||[]).length>1)trails++;
     assert(page.includes(ctx.app.escape(name)) && page.includes(base+'chapter/'),name);
     for(const r of b.conceptSources?.[name]||[]) {
       const path=base+'chapter/'+r.chapter+'/'+r.kind+'/'+r.index;
@@ -214,6 +317,16 @@ assert.equal(deep,library.books.filter(b=>b.highlightSynthesis).length);
 console.log({deep,concepts,references});
 
 console.log({unique,topThree,excerpts});
+assert.equal(library.guides.length,4);
+for(const g of library.guides){
+ const page=route('#guide/'+g.id);
+ const rows=checkQuotes(page);
+ assert.equal(rows.length,8);
+ assert.equal(new Set(rows.map(([,t,url])=>url.split('/')[1])).size,4);
+ assert.equal(rows.filter(([,t,url])=>url.includes('/highlight/')).length,4);
+ assert(page.includes(g.title));
+}
+console.log({combined,expanded,minuteQuotes,personal,trails});
 const forecast=route('#forecast');
 assert.equal((forecast.match(/class="quote-item"/g)||[]).length,4);
 const authors=new Set();

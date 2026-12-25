@@ -22,6 +22,9 @@ def check(browser, width):
 
     def go(route, selector):
         page.goto(BASE + "#" + route, wait_until="commit")
+        if route.startswith("book/"):
+            home = "#book/" + route.split("/")[1] + "/home"
+            page.locator(f'#book-name[href="{home}"]').wait_for(state="attached")
         page.locator(selector).first.wait_for()
         page.wait_for_function("!document.querySelector('#content [role=status]')")
         assert not errors, errors
@@ -77,8 +80,61 @@ def check(browser, width):
     for _ in range(2):
         page.locator("article .star").first.click()
     assert not errors, errors
+    go("book/note-60/chapters", ".body-jump")
+    page.locator(".body-jump").click()
+    page.locator("#entry-3:focus").wait_for()
+    assert page.locator("#jump-index").input_value() == "3"
+    for n, (route, selector) in enumerate([
+        ("book/note-60/minute", ".minute .quote-item a:not(.match)"),
+        ("book/note-60/five", ".five .quote-item a:not(.match)"),
+        ("book/note-60/personal", "#content .quote-item a:not(.match)"),
+        ("guide/uncertainty", ".guide .quote-item a:not(.match)"),
+        ("book/note-60/chapters", ".entry .quote-item a:not(.match)"),
+    ]):
+        go(route, selector)
+        item = page.locator(selector).nth(4)
+        item.evaluate("a=>a.scrollIntoView({block:'center'})")
+        before_y = item.bounding_box()["y"]
+        item.click()
+        page.locator("blockquote:focus").wait_for()
+        if n % 2:
+            page.locator("[data-back]").click()
+        else:
+            page.go_back()
+        page.locator(".returned a:focus").wait_for()
+        assert abs(item.bounding_box()["y"] - before_y) < 3, (route, before_y, item.bounding_box())
+        assert page.url.endswith("#" + route)
+    go("book/note-60/minute", ".minute")
+    assert page.locator(".minute blockquote").count() == 5
+    page.locator(".takeaways .match").first.click()
+    page.locator("blockquote:focus").wait_for()
+    page.locator("[data-back]").click()
+    page.locator(".returned .match:focus").wait_for()
+    page.locator(".minute .primary").click()
+    page.locator(".five").wait_for()
+    assert page.url.endswith("/five/more")
+    assert page.locator(".five blockquote").count() == 10
+    page.reload()
+    page.locator(".five .idea").first.wait_for()
+    assert "已排除速覽原句" in page.locator(".five").inner_text()
+    page.locator(".study-nav a").first.click()
+    page.locator(".takeaways strong a").first.click()
+    page.locator(".trail").wait_for()
+    page.locator(".trail .line-meta a").first.click()
+    page.locator("blockquote:focus").wait_for()
+    go("book/note-60/personal", ".mine-map")
+    page.locator("#content .diff-tabs a").last.click()
+    page.locator(".comparison-line").first.wait_for()
+    assert page.url.endswith("/compare/mine")
+    page.go_back()
+    page.locator(".mine-map a").first.click()
+    page.locator("#col-highlight:focus").wait_for()
+    go("guide/uncertainty", ".guide")
+    assert page.locator(".guide blockquote").count() == 8
+    page.locator(".guide .quote-item a:not(.match)").last.click()
+    page.locator("blockquote:focus").wait_for()
     go("book/note-60/five", ".five")
-    assert page.locator("#brief-lines blockquote").count() == 10
+    assert page.locator(".five blockquote").count() == 10
     page.locator("[data-jump=brief-lines]").click()
     page.locator("#brief-lines .star").first.click()
     page.locator("#brief-lines .line-meta a").first.click()

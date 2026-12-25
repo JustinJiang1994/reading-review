@@ -65,6 +65,22 @@ function pickReview({own,hot,chapters},day) {
 
 const chapterTitle = chapter => (chapter.chapterContext ? chapter.chapterContext + ' / ' : '') +
   chapter.title + (chapter.aliasOf != null ? ' · 熱門劃線' : '');
+function reviewPairs(book) {
+  const ss=book.sections, pairs=[];
+  // Reviewed one-to-one matches between numbered notes and titled lessons.
+  if(book.id==='note-60') {
+    const titles=['第一课 富人不为钱工作','第二课 为什么要教授财务知识','第三课 关注自己的事业',
+      '第四课 税收的历史和公司的力量','第五课 富人的投资','第六课 学会不为钱工作',
+      '克服困难','开始行动','还想要更多吗？这里有一些要做的事情'];
+    titles.forEach((title,n)=>{
+      const a=ss.findIndex(s=>s.title==='第'+'一二三四五六七八九'[n]+'章');
+      const b=ss.findIndex(s=>s.title===title);
+      if(a<0 || b<0 || !ss[b].synthesisSources?.some(r=>r.chapter===a && r.kind==='highlight'))return;
+      pairs.push([a,b]);
+    });
+  }
+  return pairs;
+}
 function materialCounts(b) {
   const totals={reviews:0,notes:0,mine:0,hot:0};
   for (const s of b.sections) {
@@ -74,6 +90,7 @@ function materialCounts(b) {
       totals.hot+=s.popularHighlights?.length||0;
     } else totals.notes++;
   }
+  totals.reviews-=reviewPairs(b).length;
   return totals;
 }
 

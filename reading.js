@@ -49,7 +49,7 @@ function savedView() {
     '<div class="tags"><a href="#profile">個人認知畫像</a><a href="#daily">每日溫故</a></div>' +
     (location.protocol === 'file:' && location.pathname?.includes('/.weread-local/') ?
       '<article class="section-heading"><h3>微信讀書增量同步</h3><p>在專案目錄執行 <code>python3 -B sync_weread.py preview</code> 更新清單。確認比對日期後再選擇匯入項目。</p>' +
-      '<a href="sync-preview.html">查看本機預覽與待核對版本</a></article>' : '') +
+      '<a href="sync-preview.html">查看本機預覽與待核對版本</a>　<a href="pending-reviews.html">待更新的章節摘要</a></article>' : '') +
     '<h3 class="section-heading">收藏 · ' + journal.stars.length + '</h3>' +
     (journal.stars.map(({hash,key}) => {
       const item = typeof hash === 'string' && hash.startsWith('#') ? resolveItem(hash) : null;
@@ -70,7 +70,7 @@ const dailyCache=new Map(), reviewCards=new Map();
 function dailyItems(day) {
   const picked=dailyCache.get(day)?.slice() || pickReview(readingData(),day);
   const t=crossBookTopics[day%crossBookTopics.length];
-  if(t) picked.push({hash:'#topic/'+t.id,label:'跨書觀點',text:t.comparison?.contrast || t.summary});
+  if(t) picked.push({hash:'#topic/'+t.id,label:'跨書觀點',text:t.comparison?.contrast || t.contrast || t.summary});
   return picked;
 }
 function dailyView() {

@@ -337,3 +337,36 @@ dialog button[aria-pressed=true]{background:var(--accent);color:var(--paper)}
  .recap button,.recap .button{padding:.45rem .54rem}
 }
 @media(max-width:370px){.shortcuts{gap:.1rem .4rem}.shortcuts a{font-size:.78rem}.shelf .book-card{grid-template-columns:64px minmax(0,1fr);gap:.8rem}}
+
+.study-nav{display:flex;align-items:stretch;gap:.2rem;padding:.25rem;background:var(--tint);border-radius:.68rem;margin:.4rem 0 1.4rem}
+.study-nav a{flex:1;font-size:.87rem;text-decoration:none;padding:.52rem .12rem;text-align:center;font-weight:600;border-radius:.48rem}
+.study-nav a:hover,.study-nav a[aria-current]{background:var(--accent);color:var(--paper)}
+.recap .study-nav{background:var(--white);margin:1rem 0 .8rem}
+.minute h2{font:700 clamp(1.45rem,3vw,2rem)/1.5 var(--serif);margin-bottom:1rem}
+.takeaways{list-style:none;margin:1rem 0 1.9rem;padding:0;counter-reset:point}
+.takeaways li,.mine-map a{display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.takeaways li::before{counter-increment:point;content:'0' counter(point);font:italic 1.2rem Georgia;color:var(--muted)}
+.takeaways li>div,.mine-map a span{flex:1;min-width:0}
+.takeaways li{align-items:baseline}
+.takeaways .quote-item,.idea .quote-item,.deep .quote-item{padding:.55rem 0 0}
+.line-meta a.match{color:var(--mine);background:var(--mine-bg);font-weight:600;text-decoration:none}
+.line-meta a.match:hover{text-decoration:underline}
+.takeaways p{margin:.15rem 0;font-size:var(--reading-size);line-height:var(--leading)}
+.takeaways .origin{white-space:nowrap}
+.mine-map{margin-bottom:1.8rem}
+.mine-map a{text-decoration:none}
+.mine-map b{color:var(--mine);font-size:.87rem}
+.trail{border-left:2px solid var(--hair);padding-left:1rem}
+.trail article{position:relative}
+.trail article::before{content:'';position:absolute;background:var(--accent);width:.65rem;height:.65rem;border-radius:50%;left:calc(-1rem - .45rem);top:1.5rem}
+@media(max-width:370px){.study-nav a{font-size:.77rem}.takeaways li{gap:.45rem}}
+.guides{margin:1rem 0 1.6rem}
+.guides a{display:flex;justify-content:space-between;gap:.6rem;padding:.85rem 1rem;font-weight:600;text-decoration:none;border-bottom:1px solid var(--line);background:var(--tint)}
+.guides a:hover{background:var(--white)}
+.guide article h3{margin:.55rem 0}
+.guide section:not(#views){margin:1.6rem 0}
+.guide #apply{background:var(--tint);padding:1.1rem;border-radius:.65rem}
+.minute h2,.guide h2,.guide article h3,.takeaways p{text-wrap:balance}
+.mine-map+h3,.mine-map~h3{margin-top:1.55rem}
+.body-jump{margin-left:auto;color:var(--accent);font-size:.9rem;background:var(--tint)}
+.returned{border-radius:.3rem;background:var(--mine-bg);outline:2px solid var(--mine);outline-offset:3px}

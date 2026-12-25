@@ -119,7 +119,7 @@ function bookShelf(items) {
     return '<article class="book-card"><a class="jacket" href="'+home+'" aria-label="複習 '+escape(info.displayTitle)+'">'+
       bookCover(book,i<3,true)+'</a><div><h3><a href="'+home+'">'+escape(info.displayTitle)+'</a></h3>'+
       '<p class="byline">'+authorLinks(book)+'</p><div class="metrics">'+statLine(book)+'</div>'+
-      '<div class="shortcuts"><a href="'+home+'">全書</a><a href="'+bookHash('five',book)+'">五分鐘</a><a href="'+bookHash('chapters',book)+'">逐章</a>'+
+      '<div class="shortcuts"><a href="'+bookHash('minute',book)+'">一分鐘</a><a href="'+bookHash('five',book)+'">五分鐘</a><a href="'+bookHash('chapters',book)+'">逐章</a>'+
       '<a href="'+bookHash('chapters/popular',book)+'">逐章熱門</a></div></div></article>';
   }).join('') + '</div>';
 }
@@ -160,9 +160,13 @@ function sourceLinks(book, refs = []) {
 
 function deepReview(book) {
   const review = book.deepReview;
-  return '<article class="deep"><h3>' + escape(review.question) + '</h3><ol>' + review.points.map(point => '<li><strong>' +
+
+  return '<article class="deep"><h3>' + escape(review.question) + '</h3><ol>' + review.points.map(point => {
+    const [first,...other]=pointSources(book,point);
+    return '<li><strong>' +
       conceptLink(topics.findIndex(([name]) => name === point.name)) + '</strong><p>' +
-      escape(point.text) + '</p>' + sourceLinks(book, point.refs) + '</li>').join('') +
+      escape(point.text) + '</p>' + evidenceLine(book,first) + sourceLinks(book,other) + '</li>';
+    }).join('') +
     '</ol><div class="scope"><h4>適用邊界</h4><p>' + escape(review.limit) +
     '</p><h4>複習時可以試試</h4><p>' + escape(review.application) + '</p></div></article>';
 }
@@ -254,7 +258,7 @@ function graphView(kind, id) {
 }
 
 function renderTopics() {
-  return '<h2>知識點索引</h2><div class="tags">' + forecastLink + '<a href="#graph">知識關聯圖譜</a><a href="#authors">作者觀點</a></div><div class="section-heading grid">' + crossBookTopics.map(topic =>
+  return '<h2>跨書主題</h2>'+guideLinks()+'<h3>知識點索引</h3><div class="tags">' + forecastLink + '<a href="#graph">知識關聯圖譜</a><a href="#authors">作者觀點</a></div><div class="section-heading grid">' + crossBookTopics.map(topic =>
     '<article><h3><a href="#topic/' + topic.id + '">' + escape(topic.title) +
     '</a></h3><p>' + escape(topic.summary) + '</p><p class="meta">' +
     new Set(topic.sources.map(source => source.book)).size + ' 本書 · ' + topic.relations.length + ' 個關聯</p></article>').join('') + '</div>';
@@ -286,7 +290,8 @@ function renderTopic(topic) {
   }).join('');
   return '<p><a href="#topics">返回知識點索引</a></p><h2>' + escape(topic.title) +
     '</h2><p><a href="#graph/topic/' + topic.id + '">探索關聯圖譜</a></p>' + comparison(topic) + '<article><h3>摘要</h3><p>' + escape(topic.summary) +
-    '</p><h3 class="section-heading">內容</h3><p>' + escape(topic.content) + '</p></article>' +
+    '</p>' + (topic.content ? '<h3 class="section-heading">內容</h3><p>' + escape(topic.content) + '</p>' :
+      '<p class="meta">對照內容載入失敗，以下保留書中原文。</p>') + '</article>' +
     topicRelations(topic) +
     (topic.question ? '<article><h3>先想一個問題</h3><p>' + escape(topic.question) + '</p></article>' : '') +
     '<h3 class="section-heading">相關書籍的劃線</h3><div class="topic-passages">' + passages + '</div>' +
@@ -297,12 +302,46 @@ function renderTopic(topic) {
 function relatedTopics(book) {
   const related = topicsByBook.get(book.id) || [];
   if (!related.length) return '';
-  return '<section><h3 class="section-heading">相關跨書主題</h3><div class="tags">' +
+  return guideLinks(book)+'<section><h3 class="section-heading">相關跨書主題</h3><div class="tags">' +
     (forecastBooks.has(book.id)?forecastLink:'')+related.map(topic => '<a href="#topic/' + topic.id + '">' + escape(topic.title) + '</a>').join('') +
     '</div></section>';
 }
 
+// One round trip only. Keep the clicked link and its screen position in memory.
+let returnTo=null;
+if(window.history)window.history.scrollRestoration='manual';
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)return;
+  const link=e.target.closest('#content a[href^="#"]');
+  if(!link)return;
+  if(link.hasAttribute('data-back')) {
+    e.preventDefault();
+    window.history.back();
+    return;
+  }
+  const route=parseHash(location.hash).parts[0];
+  if(route==='chapter' || parseHash(link.hash).parts[0]!=='chapter')return;
+  const like=[...content.querySelectorAll('a')].filter(a=>a.hash===link.hash);
+  const label={minute:'一分鐘',five:'五分鐘',personal:'我的重點',guide:'專題',chapters:'逐章',
+    home:'全書摘要',compare:'對照',concept:'串讀',daily:'溫故',saved:'收藏'}[route]||'上頁';
+  returnTo={from:location.hash,to:link.hash,n:like.indexOf(link),y:link.getBoundingClientRect().top,label};
+});
+function restoreSource(mark) {
+  const link=[...content.querySelectorAll('a')].filter(a=>a.hash===mark.to)[mark.n];
+  if(!link)return;
+  const top=document.querySelector('header').getBoundingClientRect().bottom+
+    (content.querySelector('.index-tools,.within')?.offsetHeight||0);
+  const y=Math.min(innerHeight-50,Math.max(top+10,mark.y));
+  window.scrollBy(0,link.getBoundingClientRect().top-y);
+  link.focus({preventScroll:true});
+  hidePreview(link);
+  const item=link.closest('.quote-item,.peak')||link;
+  item.classList.add('returned');
+  setTimeout(()=>item.classList.remove('returned'),2000);
+}
 function render() {
+  const mark=returnTo?.from===location.hash ? returnTo : null;
+  if(returnTo?.to!==location.hash)returnTo=null;
   currentList=null;
   const state = parseHash(location.hash || '#library');
   const [requestedRoute, parameter, segment, quote] = state.parts;
@@ -311,7 +350,7 @@ function render() {
   if(!['chapter','chapters'].includes(route) || switchTarget?.book!==activeBook.id)switchTarget=null;
   ({sections, metadata} = activeBook);
   topics = Object.entries(activeBook.concepts || {});
-  const onTopics = ['author','authors','topics','topic','graph','forecast'].includes(route);
+  const onTopics = ['author','authors','topics','topic','graph','forecast','guide'].includes(route);
   const readingTitles = new Map([['saved','我的複習'],['daily','每日溫故'],['profile','個人認知畫像']]);
   const onShelf = route === 'library' || readingTitles.has(route) || onTopics;
   const author = route === 'author' ? decodeAuthor(parameter) : '';
@@ -321,7 +360,7 @@ function render() {
   const label=document.querySelector('#book-name');
   label.textContent=metadata.displayTitle;
   label.href=bookHash('home');
-  chapterList.innerHTML = toc.hidden || route==='chapters' ? '' : orderSections(activeBook).map(tocEntry).join('');
+  chapterList.innerHTML = toc.hidden || route==='chapters' ? '' : readingOrder(activeBook).map(tocEntry).join('');
   for (const link of document.querySelectorAll('header [data-mode]')) {
     if (['library','topics','saved','daily'].includes(link.dataset.mode)) continue;
     link.hidden = toc.hidden || (link.dataset.mode === 'concepts' && !topics.length);
@@ -349,6 +388,9 @@ function render() {
     case 'graph':
       body = graphView(parameter, segment);
       break;
+    case 'guide':
+      body=guideView(parameter);
+      break;
     case 'forecast':
       body = forecastView();
       break;
@@ -373,11 +415,17 @@ function render() {
       body = '<h2>' + escape(chapter.title) + '</h2><article><p class="meta">' + escape(chapter.summaryLabel || '複習摘要') + '</p><p>' + escape(chapter.chapterSynthesis || chapter.summary) + '</p><p class="refs">對應' + escape(chapter.sourceLabel || '原始劃線') + ' ' + chapter.references.map(ref => highlightLink(index, ref)).join(' ') + '</p><div class="tags">' + chapter.concepts.map(conceptLink).join('') + '</div></article><article><section aria-labelledby="highlights-title"><h3 id="highlights-title">' + escape(chapter.sourceLabel || '原始劃線') + '（' + chapter.highlights.length + ' 則）</h3>' + original + '</section></article>' + popularHighlights(chapter) + chapterNav(activeBook,index);
       break;
     }
+    case 'minute':
+      body=minuteView(activeBook);
+      break;
+    case 'personal':
+      body=personalView(activeBook);
+      break;
     case 'compare':
       body=differenceView(activeBook,parameter,segment);
       break;
     case 'five':
-      body=fiveMinutes(activeBook);
+      body=fiveMinutes(activeBook,parameter==='more');
       break;
     case 'chapters':
       body = renderIndex(activeBook,parameter,segment==='picks');
@@ -386,10 +434,7 @@ function render() {
       body = '<h2>概念索引</h2><div class="grid">' + topics.map(([name, description], i) => '<article><h3>' + conceptLink(i) + '</h3><p>' + escape(description) + '</p></article>').join('') + '</div>';
       break;
     case 'concept':
-      if (topics[index]) {
-        const [name, description] = topics[index];
-        body = '<h2>' + escape(name) + '</h2><p class="intro">' + escape(description) + '</p>' + sourceLinks(activeBook, activeBook.conceptSources?.[name]) + sections.map((chapter, i) => chapter.concepts.includes(index) ? '<article><h3>' + chapterLink(i) + '</h3><p>' + escape(chapter.chapterSynthesis || chapter.summary) + '</p></article>' : '').join('');
-      }
+      if (topics[index]) body=conceptTrail(activeBook,index);
       break;
     case 'author': {
       const works = booksByAuthor.get(author) || [];
@@ -422,9 +467,9 @@ function render() {
   rail.innerHTML = '<h3>' + (route === 'chapter' ? '本章概念' : '跨章概念') + '</h3>' + related.map(conceptLink).join('');
 
   rail.hidden=onShelf || !related.length;
-  const mode = onTopics ? 'topics' : ({profile:'saved',chapter:'chapters',concept:'concepts',five:'home',compare:'home'}[route] || route || 'home');
+  const mode = onTopics ? 'topics' : ({profile:'saved',chapter:'chapters',concept:'concepts',minute:'home',personal:'home',five:'home',compare:'home'}[route] || route || 'home');
   document.querySelectorAll('[data-mode], #chapter-list a').forEach(link => {
-    if (link.dataset.mode === mode || (route === 'chapter' && link.hash === bookHash('chapter/' + (sections[index]?.aliasOf??index)))) link.setAttribute('aria-current','page');
+    if (link.dataset.mode === mode || (route === 'chapter' && link.hash === bookHash('chapter/' + primarySection(activeBook,index)))) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
   if (document.documentElement) {
@@ -442,6 +487,7 @@ function render() {
     window.scrollTo(0,0);
   }
   mountIndex();
+  if(mark)restoreSource(mark);
 }
 function revealToc(current) {
     const pane=window.innerWidth<=690?chapterList:chapterList.closest('aside');
@@ -491,13 +537,23 @@ async function loadRoute({book,parts:[route,param,segment]}) {
   if (!book) return;
   let required;
   switch(route) {
+    case 'guide': {
+      const g=site.guides.find(row=>row.id===param);
+      if(g?.asset) g.data ??= await loadPart(g.asset);
+      return;
+    }
     case 'forecast':
       required = Array.from(forecastBooks.keys(),id=>booksById.get(id));
       break;
-    case 'five':
+    case 'minute':
       await Promise.all([loadBook(book), (async()=>{
-        if(site.practiceAsset) site.practice ??= await loadPart(site.practiceAsset);
+        if(site.minuteAsset) site.minutes ??= await loadPart(site.minuteAsset);
       })()]);
+      return;
+    case 'five':
+      await Promise.all([loadBook(book),
+        param==='more' && site.minuteAsset && !site.minutes && loadPart(site.minuteAsset).then(data=>{site.minutes=data;}),
+        site.practiceAsset && !site.practice && loadPart(site.practiceAsset).then(data=>{site.practice=data;})]);
       return;
     case 'profile':
       site.profile ??= await loadPart(site.profileAsset);
@@ -525,7 +581,8 @@ async function loadRoute({book,parts:[route,param,segment]}) {
       if(topic.excerptAsset) {
         if(topic.ready) return;
         try {
-          const rows=await loadPart(topic.excerptAsset);
+          const {details,rows}=await loadPart(topic.excerptAsset);
+          Object.assign(topic,details);
           topic.sources.forEach(({book,chapter,highlight},i)=>{
             const key=book+'/'+chapter;
             if(!topicExcerpts.has(key)) topicExcerpts.set(key,{title:rows[i][0],lines:new Map()});
@@ -533,7 +590,7 @@ async function loadRoute({book,parts:[route,param,segment]}) {
           });
           topic.ready=true;
           return;
-        } catch { /* Fall back to the canonical passages. */ }
+        } catch { /* Keep the summary and use the canonical passages. */ }
       }
       required = topic.sources.map(s => booksById.get(s.book));
       break;

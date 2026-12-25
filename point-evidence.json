@@ -1,0 +1,393 @@
+{
+  "marks": {
+    "第二層思考": [2, "popular", 0, "5d3e65fe0627e3ca9dbf54cb"],
+    "價格與價值": [5, "highlight", 0, "8c0f186fe4ee48ce61140c24"],
+    "風險溢價": [6, "popular", 0, "bd8eb38b05e34edb38b7d5ab"],
+    "防守的代價": [18, "popular", 2, "005f5c8ea0a854dccd1276df"],
+    "評估績效": [20, "popular", 2, "dd9e51e7fc612782fa048fa5"]
+  },
+  "note-2": {
+    "結果導向": [3, "highlight", 0, "8269b97c62d2626b6664cc15"],
+    "後視偏差": [25, "popular", 3, "aa1f99d8aa103a585c976b70"],
+    "決策樹": [32, "popular", 0, "a325a5c0b1b32e8e97014d1d"],
+    "低代價試錯": [51, "popular", 9, "8282a508884ac5ee20850ae2"],
+    "事前驗屍": [56, "popular", 1, "8bf9621c90903027282e1f37"]
+  },
+  "note-3": {
+    "隱藏資訊": [6, "highlight", 0, "afb2b2ad4b67e6654c8f0a61"],
+    "信心程度": [16, "highlight", 6, "35399de89170a9a621b33a9c"],
+    "運氣與技能": [19, "highlight", 0, "d6df7296679d9461c438b856"],
+    "異議團體": [49, "popular", 0, "63a310f8c32635ae03815e3c"],
+    "預先檢查": [33, "highlight", 0, "db4a086640d9f66ebcd18eff"]
+  },
+  "note-4": {
+    "動機的細節": [5, "popular", 0, "e635600f9f0440806a457d68"],
+    "旁觀者效應": [3, "highlight", 0, "4190c62df20e01cffd4f2d1c"],
+    "供給的反應": [4, "highlight", 0, "02a338b3cf69729f13491792"],
+    "媒體的外溢影響": [3, "highlight", 1, "7ddefacf9de8c0f5283dc17b"],
+    "計算範圍": [1, "highlight", 0, "0ac5d42de44036f11f5213d0"]
+  },
+  "note-5": {
+    "方向感": [0, "highlight", 1, "5185079fde4ad8b83f2d2068"],
+    "第二象限": [0, "highlight", 4, "a493c3d26fc59c1e13285da1"],
+    "選擇與動機": [0, "highlight", 2, "800b32f61926b5177a73c0f9"],
+    "季節與平衡": [9, "popular", 0, "dd1c9ff7cefbdb3139641b64"],
+    "回顧與調整": [13, "popular", 0, "b169f5978c1b47976551bfd0"]
+  },
+  "note-6": {
+    "選擇問題": [0, "highlight", 0, "af6aa9ec9926c13ba2a5d96c"],
+    "工程約束": [2, "highlight", 0, "b97f0f06056ad324c73b01bc"],
+    "整車設計": [4, "highlight", 0, "27de146819d8ec696e2c298f"],
+    "組織執行": [18, "popular", 0, "fc4e03fbe0e3c8639ef9485a"],
+    "時間代價": [17, "popular", 0, "27d404129454e13cceee34cd"]
+  },
+  "note-7": {
+    "預期的傳染": [5, "popular", 0, "80eadfd263b2add4c0a92e01"],
+    "稀缺的來源": [24, "popular", 0, "c27b862179a05fda37fe9ec9"],
+    "退出的難題": [1, "highlight", 0, "dd6b523cda65804922bfcb5f"],
+    "系統效應": [27, "popular", 0, "a8aa0973f9cd492e5f4c4fb9"],
+    "資訊與信任": [12, "popular", 0, "9602f848d2eaf4009d6ded39"]
+  },
+  "note-8": {
+    "資本回報": [44, "popular", 1, "98bfe79e9f6cfc560b9a318c"],
+    "競爭與再投資": [59, "popular", 0, "c0dfb7c5c93d867b8f228965"],
+    "自由現金流": [25, "popular", 0, "3582e35ffee1acd9631061ed"],
+    "回購的條件": [0, "highlight", 0, "b2c9039f99a262f32dd13b91"],
+    "持有的理由": [64, "popular", 1, "772cb243075df93c00ad1a74"]
+  },
+  "note-9": {
+    "誘因與紀錄": [10, "popular", 0, "d42394b9c7607691622be611"],
+    "選舉的因果": [0, "highlight", 1, "60ee0a9d8e4bad5c70e39123"],
+    "家庭與機率": [3, "highlight", 0, "20dc40b1675a911dfe0cc4fc"]
+  },
+  "note-10": {
+    "經營現場": [13, "popular", 0, "5d5f75095f6baa1c0cc453ff"],
+    "獨立判斷": [1, "highlight", 6, "41256b6020590b444e788aaa"],
+    "授權與待遇": [15, "popular", 0, "eb5c53b4ad3f90d4f0c69601"],
+    "競爭中的合作": [33, "popular", 0, "18c947185e00a89fbf10c255"],
+    "財富的用途": [48, "popular", 0, "5051c775fb926d8b710aeb47"]
+  },
+  "note-11": {
+    "目標與路徑": [1, "highlight", 0, "00c7173a76ad0af8e4e03df0"],
+    "預期差": [6, "popular", 3, "f9191fccf765db4212748416"],
+    "開放心態": [7, "popular", 0, "006d05144c7f4d2b65011931"],
+    "可信度": [18, "popular", 5, "86ff5c636bcf24af74828a4f"]
+  },
+  "note-12": {
+    "資本的去向": [2, "highlight", 0, "3344a50e95cfd098f5e583cd"],
+    "思考時間": [6, "highlight", 0, "c718dbfab578a80859886725"],
+    "研究循環": [38, "popular", 0, "6175c6cda831f8c83f363dde"],
+    "集中與試錯": [14, "popular", 2, "6d5773eda897a662c479fdce"],
+    "錯誤的成本": [29, "popular", 0, "824fefc3b6e04c2ab9689b5c"]
+  },
+  "note-13": {
+    "獎勵期限": [9, "popular", 0, "e7465fb63c7a455c4c2c33f7"],
+    "動量與流動性": [3, "highlight", 3, "c1309d1e1c53464153494bc3"],
+    "對沖的前提": [2, "highlight", 0, "180b8b80c9bb70421715a597"],
+    "危機的傳導": [3, "highlight", 1, "87e46444826774ab3f519990"]
+  },
+  "note-15": {
+    "量價線索": [4, "highlight", 0, "5ed2011a0dc86d07813bf0f5"],
+    "操縱的限度": [10, "popular", 0, "2b8dc4c6551bb246d21fffa1"],
+    "方向與時長": [5, "highlight", 0, "f61dbaba7bac6bec803aac2c"]
+  },
+  "note-16": {
+    "趨勢背景": [3, "popular", 0, "4b512f67366361808b248d9d"],
+    "快慢線": [24, "popular", 0, "6ecc0cad749fba9def5da68c"],
+    "區間位置": [4, "popular", 0, "3a3ebbfca67bbb263016484c"],
+    "背離的陷阱": [13, "popular", 0, "efdc014f3aa2e9a450164e7a"]
+  },
+  "note-17": {
+    "收口與開口": [7, "popular", 0, "e9ea8fd038c4d1c85cbd7238"],
+    "沿軌運行": [1, "highlight", 2, "49adedb970fa19d88c66a716"],
+    "相對低點": [9, "popular", 0, "298c2c6a2a7c3ef5a7672aed"],
+    "證據互補": [6, "popular", 2, "b2dd36956908d6856636578e"]
+  },
+  "note-18": {
+    "尋找機會": [12, "popular", 0, "46565cbeab79e5e970af761e"],
+    "突破之後": [1, "highlight", 0, "56fd8db6c6e05ec04115819e"],
+    "數學期望": [10, "popular", 0, "785a5a4eb15d31651993df5d"],
+    "損失邊界": [17, "popular", 0, "510c823184ec67557edbba93"],
+    "休息的作用": [13, "popular", 0, "1d3c054b07cb1394b5783e4d"]
+  },
+  "note-19": {
+    "背離": [5, "highlight", 0, "c125050111327d1527301996"],
+    "確認的代價": [37, "popular", 0, "8ee0302fbf6e1b2993f189c5"],
+    "交易系統": [0, "highlight", 0, "5adf690f5246f0bc46388924"]
+  },
+  "note-20": {
+    "預期與季節": [0, "highlight", 1, "3d8d35e47286808b5928742a"],
+    "領先者": [30, "popular", 0, "83761f32ce580e10faac6969"],
+    "準備工作": [10, "popular", 0, "d260c7c134a381192c0396f6"],
+    "判斷失效": [23, "popular", 0, "e093f2e5a7f3d8d2e32bac40"]
+  },
+  "note-21": {
+    "波段背景": [28, "popular", 0, "969c93c16c02f32a3179b59a"],
+    "強勢定義": [15, "popular", 0, "e7853cb2399b84c387528f84"],
+    "相對成交量": [35, "highlight", 0, "c30a20404a718329d415ab32"],
+    "轉折證據": [3, "highlight", 17, "6724292db2f1b6c4881639d0"],
+    "進出節奏": [1, "highlight", 22, "0ffe337e806d94082c9d8764"]
+  },
+  "note-22": {
+    "階段判斷": [9, "highlight", 0, "08b124f6b6ee393ff9f783d9"],
+    "波動收縮": [102, "popular", 0, "b42d380074d20f3c5d982c34"],
+    "初始風險": [2, "highlight", 8, "a0e082be47511b33c541bd1a"],
+    "執行紀律": [4, "highlight", 4, "9a5c47b497b85dcb1c72a9e5"],
+    "個人紀錄": [52, "highlight", 0, "cec61f91dd99962970dc743b"]
+  },
+  "note-23": {
+    "嚴選企業": [9, "popular", 8, "313c4e16c604208eb6e167d4"],
+    "高價的負擔": [3, "highlight", 60, "33078261be3eb7d64bbd737b"],
+    "持有的來源": [1, "highlight", 0, "20b0f92a5ee505cfde7575f5"],
+    "逆向與等待": [13, "popular", 2, "f2ecb48a8f526f462a9ede98"]
+  },
+  "note-24": {
+    "力量變化": [20, "popular", 0, "276cc8ec84d3118117b399ff"],
+    "產業位置": [18, "popular", 0, "85c3b268831f4df079f0a450"],
+    "辯論與牽掛": [3, "highlight", 7, "667ba873cf78ab8b3ac29305"],
+    "資源轉移": [29, "popular", 10, "9c05dcd18905eb731927f5e2"]
+  },
+  "note-25": {
+    "上臺前的想像": [14, "popular", 1, "2d0523d28c953edf0e965593"],
+    "材料準備": [4, "highlight", 0, "f749696619599f0d7c240d4d"],
+    "表達意願": [5, "highlight", 6, "10bfdc13501aa71604c2bbf0"],
+    "對話的入口": [10, "highlight", 0, "3c4ff7a8a6cc4f4abeef8417"]
+  },
+  "note-26": {
+    "積極主動": [18, "popular", 11, "481610586b7a6c8131850838"],
+    "以終為始": [19, "popular", 12, "1b5fb08a8c232199b67318ed"],
+    "要事第一": [20, "popular", 9, "72ce2814e910a12bcbcdc19b"],
+    "雙贏思維": [3, "highlight", 7, "0a7c8c0ed68e508542ae5165"],
+    "知彼解己": [23, "popular", 8, "7ef024f106b77aa58f0ece4d"],
+    "統合綜效": [3, "highlight", 15, "820f2f4d6fa57b0911a72f86"],
+    "不斷更新": [25, "popular", 11, "d3bc746272ad89844d0dc5d4"]
+  },
+  "note-27": {
+    "資本效率": [4, "highlight", 0, "a14a716f460a03f986179f3b"],
+    "買價的分母": [10, "highlight", 0, "29c746216002d482114114ec"],
+    "盈利的明天": [2, "highlight", 0, "042b7791ebc0194397da7299"],
+    "組合與耐心": [5, "popular", 3, "b11bac7b594dfac0c31773c5"]
+  },
+  "note-28": {
+    "壓力反應": [9, "popular", 0, "91fba3e2e6008cdd3341aa7b"],
+    "手勢的解讀": [6, "popular", 0, "fbc49d842eb7a41dbb925759"],
+    "語言中的暗示": [2, "highlight", 10, "4ea2d2d178ac953acd5c9b4a"],
+    "投入與延伸": [11, "highlight", 3, "da20c3622a4cc0520ca7ae68"]
+  },
+  "note-29": {
+    "先留給自己": [4, "highlight", 1, "bbcf6f07816d5027741c909d"],
+    "守住本金": [11, "popular", 0, "287e7c7a869ce378f20a0e8c"],
+    "債務與尊嚴": [12, "popular", 4, "82ffea10268c9093f46d7492"],
+    "幸運的準備": [3, "highlight", 0, "4055f4945df8184342013c4b"]
+  },
+  "note-30": {
+    "明確目標": [1, "highlight", 0, "2b9d293bfa86f92a52b14eca"],
+    "想像的用途": [0, "highlight", 10, "ab9a2e0681fa7a1685ad10e7"],
+    "行動的證據": [9, "highlight", 0, "a766273d3d71e2d5b6907a84"],
+    "遇挫時的持續": [8, "highlight", 0, "c64eaa48e6125903c19c97b4"]
+  },
+  "note-31": {
+    "起點的選擇": [0, "highlight", 1, "bc93cfe14d81a6fc780a155d"],
+    "信仰與共同體": [6, "popular", 6, "53bffc4c3cd52080e14c677c"],
+    "帝國的差異": [4, "popular", 1, "16fae8b43f2cc7ec3d16c5e9"],
+    "土地與權力": [10, "highlight", 0, "df31cf02beb0d8cb41c532ba"]
+  },
+  "note-32": {
+    "時間尺度": [67, "popular", 4, "eaea95a1aacef56bc88f43ff"],
+    "所在位置": [1, "highlight", 18, "4795f78e42aac0453531e624"],
+    "量價關係": [14, "popular", 1, "46ad8de7c6518af1e7f79533"],
+    "形態的來路": [0, "highlight", 17, "35374089147909692a0902f1"],
+    "假突破的成本": [37, "popular", 0, "3c3f4ab4513b4cfdb2fb5bea"]
+  },
+  "note-33": {
+    "閱讀的快樂": [0, "highlight", 2, "a2447b3f266e9d27704fd529"],
+    "怎樣評作家": [8, "popular", 1, "b838157780c2f8cc17be5680"],
+    "觀察與傾聽": [6, "popular", 2, "4110fb7a82056448a61a7eb0"]
+  },
+  "note-34": {
+    "能力圈": [4, "highlight", 0, "03c065b855f2de89adb61cd2"],
+    "定價權": [23, "popular", 0, "3973140c16143250a4ff550c"],
+    "兩種收益": [16, "popular", 0, "d648e83130b63636a39ee43e"],
+    "耐心的條件": [5, "highlight", 7, "b56977424ddad2746e710d7f"],
+    "風險的分辨": [1, "highlight", 3, "b6449df8d1695a300a2ea4dc"]
+  },
+  "note-35": {
+    "重複的人性": [1, "popular", 0, "ec4488f0b3386dbc0ea89c7c"],
+    "消息的吸引力": [15, "highlight", 1, "5406c9a865bd519e48ba04f7"],
+    "大勢與例外": [5, "popular", 1, "9cdd184afa275f0439f04c8c"],
+    "第一筆的回應": [6, "popular", 0, "2a4e6d9ce95764f7f13b21fe"],
+    "等待與退出": [2, "popular", 0, "ccf91f4bbc79274e44f5fe8c"]
+  },
+  "note-36": {
+    "前因後果": [4, "highlight", 0, "866414b21d1db1c07b510973"],
+    "心理鐘擺": [8, "highlight", 0, "9cd5ea8cfc1fd0e5e87c1224"],
+    "風險補償": [9, "highlight", 4, "f18adb6aa369f8db6f7ae6af"],
+    "位置判斷": [17, "popular", 6, "531776bd8b18b23096638116"],
+    "活過下行": [14, "popular", 0, "6b2f8ec2a8631df09d5fc452"]
+  },
+  "note-37": {
+    "財富的累積": [1, "highlight", 10, "747bbfc2a94d3fb4b13ef28a"],
+    "保障的用途": [2, "highlight", 11, "9265c9f5192bd1579b836ebb"],
+    "流動性": [3, "highlight", 19, "33ef6c88bff93abb05e03248"],
+    "住房的多重目的": [4, "highlight", 6, "0a645f8c2cfaf1b602c69ae4"],
+    "情緒與計畫": [5, "highlight", 11, "5b27b920637c83a5986e3696"]
+  },
+  "note-38": {
+    "學習目標": [1, "highlight", 0, "74def73bc1031c55c20c2a75"],
+    "讚美的訊息": [2, "highlight", 4, "26da82294a1d2ee9e92d2c65"],
+    "挫折之後": [3, "highlight", 0, "0644bc8afe742f6b1c3c5f69"],
+    "努力的條件": [15, "popular", 0, "3abedccaa715ca60575fb680"]
+  },
+  "note-39": {
+    "過去與目的": [2, "highlight", 2, "39b8786a5768e6d16fa2e3a0"],
+    "比較的代價": [11, "popular", 0, "015647a3e56bdcad4d61a595"],
+    "課題分離": [15, "popular", 1, "a3f40b161b732d83881b8616"],
+    "價值感": [5, "highlight", 2, "cbd4c5f5f4e875dfd89398e7"],
+    "此時此刻": [6, "highlight", 1, "07684c96e87133ab79313133"]
+  },
+  "note-40": {
+    "運氣的歸屬": [3, "highlight", 0, "68758bef64c8cfa42b95ed71"],
+    "倖存者偏差": [5, "highlight", 2, "dbf256f2563ba1b4d7dda5b1"],
+    "盈虧的不對稱": [4, "highlight", 16, "2517689832d13617ef6310a6"],
+    "改口的能力": [21, "popular", 0, "870c581e4fe46e4a50aee768"]
+  },
+  "note-41": {
+    "見證者的角色": [8, "popular", 1, "76c9822a414b1ce3006e3681"],
+    "尺度的變化": [14, "popular", 0, "eeef994ed317a0774ba6548a"],
+    "身體與靈體": [6, "highlight", 0, "cd2f1d1afba4f726fb9f207b"],
+    "熟悉事物的新解釋": [5, "popular", 1, "d3b68a13fe524c5bce12bc26"],
+    "回到地球": [15, "popular", 0, "18c9f36be728bc693e881d34"]
+  },
+  "note-42": {
+    "極端斯坦": [8, "popular", 13, "5e323a26f0450b865b0e329a"],
+    "歸納的限制": [9, "popular", 13, "a2945ea5b4d7b38d755e7560"],
+    "敘述謬誤": [11, "popular", 18, "84fa2fb85c3ce863837ec6ba"],
+    "沉默的證據": [13, "popular", 9, "4ecaafe32fb846afa53ee41b"],
+    "預備意外": [3, "highlight", 4, "7e65efbcd9121a83666655d2"]
+  },
+  "note-43": {
+    "資產收入": [22, "popular", 2, "59b65a1f0e04062535700fb8"],
+    "指數構成": [4, "highlight", 0, "14796f2d762cd0d67c768e27"],
+    "估值尺度": [8, "highlight", 0, "a58a3d3035e2e03539982d0c"],
+    "持有成本": [9, "highlight", 0, "4611ecdac46db44ce4fd8a7c"]
+  },
+  "note-44": {
+    "交換條件": [0, "highlight", 0, "369549b6baaf9ceb85aa1991"],
+    "石油與分配": [2, "highlight", 2, "907b449c2acb03d5c0242deb"],
+    "風險轉手": [21, "popular", 0, "65dc891c23ec18d99836dc4c"],
+    "危機傳導": [1, "highlight", 0, "578c6e1841971c141a98adf7"]
+  },
+  "note-45": {
+    "結構變化": [2, "highlight", 19, "5f3fae3d1a5b9b07cd2cc852"],
+    "動態護城河": [2, "highlight", 16, "b7b7404d67b23c979a39a059"],
+    "技術的用途": [14, "popular", 3, "d9d51c81304742c083b1a79f"],
+    "同行者的選擇": [12, "popular", 0, "d496abea833d424ae284ae80"]
+  },
+  "note-46": {
+    "情緒訊號": [15, "popular", 6, "ea58a09eb7b362cbf3d89ee2"],
+    "憤怒的分寸": [4, "highlight", 0, "fdcf1322b51cfebd0c4668fd"],
+    "自我激勵": [2, "highlight", 0, "d8a8818b6c343a1397a49f12"],
+    "溝通與修正": [24, "popular", 0, "19bc453d8097af98bc8359c7"],
+    "情感協調": [21, "popular", 3, "1cd325c02c1f5de938e69e2e"]
+  },
+  "note-47": {
+    "經驗外化": [0, "highlight", 19, "88ab1cfa4dbe2a5a25667c2f"],
+    "組織能力": [0, "highlight", 18, "257cece56e304828f3f758e3"],
+    "小步試錯": [2, "highlight", 11, "49c629be8a1e1bb70da3c82a"],
+    "財富的延續性": [0, "highlight", 30, "88bddad3bf4a5bf0efa4a96e"]
+  },
+  "note-48": {
+    "從日常出發": [6, "popular", 0, "e232e23c72b36f93f1a9c789"],
+    "風險與互助": [11, "popular", 2, "924ebff58ff31369d04ea060"],
+    "食物與生活": [7, "popular", 7, "35e2a29ef7ec384904ccd77b"],
+    "延後的好處": [8, "popular", 0, "8628aa20057a6c813d3c07ad"],
+    "制度缺口": [15, "popular", 0, "120e0c3a152f4d9bda00df8e"]
+  },
+  "note-49": {
+    "元認知": [7, "highlight", 0, "60766f361b7501c3721af885"],
+    "專注力": [8, "popular", 2, "2ee8eee286092b31e7a8db69"],
+    "學習回饋": [9, "popular", 1, "5f1ac8052ed2063e487a4dd3"],
+    "行動起點": [10, "popular", 0, "adef657856502ceb1489999d"],
+    "情緒與視角": [11, "popular", 0, "163f9d42708187e167c1b378"]
+  },
+  "note-50": {
+    "照顧中的交流": [11, "popular", 2, "992124ad5224ff2c5f29f462"],
+    "進食訊號": [9, "popular", 0, "409b9b412e14378390781f28"],
+    "日常觀察": [0, "highlight", 0, "5f12f6adb98158b361b2af6f"],
+    "成長記錄": [7, "popular", 1, "eeca61fc4558614ef647e1ea"]
+  },
+  "note-52": {
+    "目標衝突": [11, "highlight", 0, "4e6c1bc45f7410ef0b884e7e"],
+    "進步的許可": [5, "popular", 0, "3efc974de61f5d27f5bbad9a"],
+    "渴望與滿足": [6, "highlight", 6, "911f5e702ecc025fe500eb28"],
+    "預先承諾": [8, "popular", 6, "42c2b0b1eee0655f85783dc9"]
+  },
+  "note-53": {
+    "連接的機會": [10, "popular", 1, "c89028233db75526f13b7fd0"],
+    "用戶反饋": [5, "highlight", 2, "b017bff0806e803d0c38223f"],
+    "組織讓步": [4, "highlight", 4, "5a5095bdc31ab13cc46baf17"],
+    "平台信任": [41, "popular", 0, "863f5c35b68229c73b11b449"],
+    "生態合作": [48, "popular", 0, "6dee72a8580955ce07bb969f"]
+  },
+  "note-54": {
+    "顧客立場": [3, "highlight", 0, "f94f0130a4d67c7d26608db8"],
+    "假設與驗證": [1, "popular", 0, "5471f7492c6abfa0e26c0341"],
+    "門店價值": [7, "highlight", 0, "1dc97a57a89fc3fe2799ad38"]
+  },
+  "note-55": {
+    "臨界點": [3, "highlight", 0, "89548293bbbf92b12b1c2fbd"],
+    "傳播角色": [16, "popular", 1, "3fbaec5354a8f695d6d51d19"],
+    "附著力": [5, "highlight", 1, "914b059e773b97f615cfc7d9"],
+    "情境力量": [6, "highlight", 7, "44c4da2df3e6f1203deab1f6"],
+    "群體規模": [7, "highlight", 3, "3bd88f03c5959e6c461d773c"]
+  },
+  "note-56": {
+    "問題的入口": [7, "highlight", 2, "f4054d47904b99fb3226350d"],
+    "共同受益": [12, "popular", 1, "e74b7021c09a63e7b99b1609"],
+    "持續學習": [15, "popular", 4, "27bfb2ba29a308ca656e73cd"]
+  },
+  "note-57": {
+    "資金的去向": [31, "popular", 0, "9682811846861ca37e3a5c8f"],
+    "比較基準": [60, "popular", 0, "72f1cad4e73fb876c20ada33"],
+    "複利與分配": [3, "highlight", 4, "c0c43f61f0488fc82bf1f789"],
+    "分批進出": [43, "popular", 0, "cb6752d88f9ae2b69bc61808"]
+  },
+  "note-58": {
+    "反身性": [1, "highlight", 5, "257bcff1379fed7bde3a781b"],
+    "風格與共識": [5, "highlight", 5, "8a840a40f61a7f8928d4d4e3"]
+  },
+  "note-59": {
+    "享受的時差": [0, "highlight", 0, "2241a4e33d0170fb38fd4665"],
+    "合理的委屈": [3, "popular", 4, "c591e2b3c79ee955737e7577"],
+    "漫長的日常": [14, "popular", 1, "2a81fe8730375fc5eae2fffb"]
+  },
+  "note-60": {
+    "工作的角色": [8, "highlight", 0, "f3119b655ec4443ad1afde1d"],
+    "恐懼與欲望": [18, "popular", 1, "c06b3083a6c386d7361a3509"],
+    "經營資產": [22, "popular", 3, "7f7d15c02db9dc380ed626fb"],
+    "財富的時間尺度": [21, "popular", 1, "a86efa9e105a87e7e78cc856"]
+  },
+  "note-61": {
+    "計畫優先": [13, "popular", 0, "933364529ea411436354d858"],
+    "收入轉換": [1, "highlight", 80, "9efa952cc36c0020a4680420"],
+    "投資者與經營者": [2, "highlight", 9, "070e26ccf612bddbe3f51688"],
+    "現金流約束": [4, "highlight", 20, "d46ac58d47fb0799ce17a14a"]
+  },
+  "note-62": {
+    "難度邊緣": [3, "popular", 0, "abbe7ac018ab25a44d62d2dc"],
+    "心理表徵": [4, "highlight", 1, "27d063c799df7aa3c4e0931f"],
+    "反饋與重試": [0, "popular", 0, "b66f183d79893b4473538fab"],
+    "能力的形成": [3, "highlight", 2, "3bf20134882548e6208c9656"]
+  },
+  "note-63": {
+    "環境變數": [0, "popular", 0, "55a402eb25356d0ac7c5532c"],
+    "立場與前提": [8, "popular", 0, "9f65074484fc82b728fe47b1"],
+    "邊界與責任": [4, "highlight", 3, "c1373e46d7fb646736571d57"],
+    "學會選擇": [3, "highlight", 4, "60e45d0f79154df203153537"]
+  },
+  "note-64": {
+    "指數與工具": [7, "popular", 1, "61200d3f2caa00d8572aebc1"],
+    "估值與節奏": [26, "popular", 0, "6a93ad3d7c45569c0c036c11"],
+    "持有人收益": [2, "highlight", 0, "f2ead34bc6810163d3f550be"]
+  }
+}

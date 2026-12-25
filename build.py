@@ -18,6 +18,7 @@ def render(data, output):
         "/* PASSAGES */": (ROOT / "passages.js").read_text(encoding="utf-8").rstrip(),
         "/* READING */": (ROOT / "reading.js").read_text(encoding="utf-8").rstrip(),
         "/* RECALL */": (ROOT / "recall.js").read_text(encoding="utf-8").rstrip(),
+        "/* FOCUS */": (ROOT / "focus.js").read_text(encoding="utf-8").rstrip(),
         "/* REVIEW */": (ROOT / "review.js").read_text(encoding="utf-8").rstrip(),
         "/* APP */": (ROOT / "app.js").read_text(encoding="utf-8").rstrip(),
     }
@@ -29,14 +30,89 @@ def render(data, output):
 
 def outlines(books):
     records = json.loads((ROOT / "review-order.json").read_text(encoding="utf-8"))
-    result = {}
+    starts = json.loads((ROOT / "body-starts.json").read_text(encoding="utf-8"))
+    preferred = json.loads((ROOT / "point-evidence.json").read_text(encoding="utf-8"))
+    result = {"starts": {}, "evidence": {}}
     for b in books:
+        selected = {}
+        for name, (i, kind, j, digest) in preferred.get(b["id"], {}).items():
+            if i >= len(b["sections"]):
+                continue
+            section = b["sections"][i]
+            lines = (section.get("popularHighlights", []) if kind == "popular"
+                     else section["highlights"] + section.get("syncedHighlights", []))
+            if j >= len(lines):
+                continue
+            text = lines[j]["text"] if kind == "popular" else lines[j]
+            if hashlib.sha256((section["title"] + "\n" + text).encode()).hexdigest()[:24] == digest:
+                selected[name] = dict(chapter=i, kind=kind, index=j)
+        if selected:
+            result["evidence"][b["id"]] = selected
+        if b["id"] in starts:
+            matches = [i for i, s in enumerate(b["sections"]) if s["title"] == starts[b["id"]]]
+            if len(matches) == 1:
+                result["starts"][b["id"]] = matches[0]
         record = records.get(b["id"])
         if not record:
             continue
         titles = json.dumps([s["title"] for s in b["sections"]], ensure_ascii=False)
         if record["titles"] == hashlib.sha256(titles.encode()).hexdigest():
             result[b["id"]] = record["groups"]
+    return result
+
+
+def guides(books, root=None):
+    # Generate compact topic pages from the exact point references of this snapshot.
+    catalog = {b["id"]: b for b in books}
+    result = []
+    for spec in json.loads((ROOT / "guides.json").read_text(encoding="utf-8")):
+        lenses = []
+        for key, name, question in spec["lenses"]:
+            book = catalog.get(key, {})
+            points = book.get("deepReview", {}).get("points", [])
+            point = next((p for p in points if p["name"] == name), None)
+            if not point:
+                break
+            lines = []
+            for kind in ("highlight", "popular"):
+                candidates = []
+                for ref in point["refs"]:
+                    if ref["kind"] != kind:
+                        continue
+                    chapter = book["sections"][ref["chapter"]]
+                    i = ref["index"]
+                    text = (chapter["popularHighlights"][i]["text"] if kind == "popular"
+                            else (chapter["highlights"] + chapter.get("syncedHighlights", []))[i])
+                    candidates.append([ref, text, chapter["title"]])
+                if candidates:
+                    preferred = spec.get("preferred", {}).get(key, {}).get(kind, "")
+                    selected = next((r for r in candidates if preferred and r[1].startswith(preferred)), None)
+                    lines.append(selected or min(candidates, key=lambda row: abs(len(row[1])-50)))
+            lenses.append(dict(book=key, name=name, ask=question, text=point["text"],
+                               concept=list(book["concepts"]).index(name), lines=lines))
+        if len(lenses) == 4:
+            data = {**spec, "lenses": lenses}
+            row = dict(id=spec["id"], title=spec["title"], books=[item["book"] for item in lenses])
+            if root:
+                row["asset"] = store_part(root, data)
+            else:
+                row["data"] = data
+            result.append(row)
+    return result
+
+
+def minutes(books):
+    records = json.loads((ROOT / "minute.json").read_text(encoding="utf-8"))
+    result = {}
+    for b in books:
+        item = records.get(b["id"])
+        if not item or not b.get("deepReview"):
+            continue
+        names = {p["name"] for p in b["deepReview"]["points"] if p["refs"]}
+        selected = [name for name, text in item[1] if text and name in names and name in b["concepts"]]
+        if not item[0] or len(set(selected)) != 3 or len(item[1]) != 3:
+            raise ValueError(f"Check minute guide sources for {b['id']}")
+        result[b["id"]] = item
     return result
 
 
@@ -55,7 +131,7 @@ def practice(books):
 
 def build(books, output=ROOT / "index.html"):
     enrich(books)
-    render({"books": books, "practice": practice(books), "outlines": outlines(books), "crossBookTopics": load_topics(books)}, output)
+    render({"books": books, "guides": guides(books), "minutes": minutes(books), "practice": practice(books), "outlines": outlines(books), "crossBookTopics": load_topics(books)}, output)
 
 
 def part_name(raw):
@@ -117,8 +193,11 @@ def build_web(books, output):
         for ref in topic["sources"]:
             section = by_id[ref["book"]]["sections"][ref["chapter"]]
             excerpts.append([section["title"], section["highlights"][ref["highlight"]]])
-        topic["excerptAsset"] = store_part(root, excerpts)
-    render({"books": catalog, "outlineAsset": store_part(root, outlines(books)), "crossBookTopics": topics,
+        # Keep only the shelf, daily prompt and graph data in the entry page.
+        details = {k: topic.pop(k) for k in ("content", "comparison", "action", "followUp") if k in topic}
+        topic["contrast"] = details.get("comparison", {}).get("contrast")
+        topic["excerptAsset"] = store_part(root, {"details": details, "rows": excerpts})
+    render({"books": catalog, "guides": guides(books, root), "minuteAsset": store_part(root, minutes(books)), "outlineAsset": store_part(root, outlines(books)), "crossBookTopics": topics,
             "firstDay": extras["firstDay"], "practiceAsset": store_part(root, practice(books)),
             "dailyAssets": [store_part(root, batch) for batch in extras["batches"]],
             "rotationAsset": store_part(root, extras["rotation"]),

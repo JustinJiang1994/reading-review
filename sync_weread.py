@@ -8,8 +8,9 @@ import shutil
 import unicodedata
 
 from build import build
+from review_queue import review_queue, queue_page
 from sync_preview import write_selection
-from highlight_review import attach_review, attach_syntheses, attach_book_reviews, section_identity
+from highlight_review import attach_review, attach_syntheses, attach_book_reviews
 from import_popular import request, title_key
 from library import ROOT, load_books
 
@@ -310,14 +311,9 @@ def build_local(books, imported):
             summary = chapter_reviews.get(book["id"], {}).get(section["title"])
             if summary and section.get("highlightReview"):
                 section["chapterSynthesis"] = summary
-    attach_syntheses(books, read_json(LOCAL / "chapter-syntheses.json", {}))
-    baseline = read_json(LOCAL / "review-baseline.json", {})
-    for book in books:
-        identities = baseline.get(book["id"], {})
-        for i, section in enumerate(book["sections"]):
-            if (section.get("chapterSynthesis") and str(i) in identities
-                    and identities[str(i)] != section_identity(section)):
-                section["needsReview"] = True
+    saved = read_json(LOCAL / "chapter-syntheses.json", {})
+    attach_syntheses(books, saved)
+    pending = review_queue(books, saved, read_json(LOCAL / "review-baseline.json", {}))
     attach_book_reviews(books, read_json(LOCAL / "deep-reviews.json", {}))
     shutil.copytree(ROOT / "covers", LOCAL / "covers", dirs_exist_ok=True)
     if not (LOCAL / "sync-preview.html").exists():
@@ -330,9 +326,7 @@ def build_local(books, imported):
     staging = LOCAL / "index.tmp"
     build(books, staging)
     staging.replace(LOCAL / "index.html")
-    pending = [{"book": b["id"], "chapter": i, "title": s["title"]}
-               for b in books for i, s in enumerate(b["sections"])
-               if s.get("highlightReview") and (not s.get("chapterSynthesis") or s.get("needsReview"))]
+    (LOCAL / "pending-reviews.html").write_text(queue_page(books, pending), encoding="utf-8")
     save_json(LOCAL / "pending-reviews.json", pending)
     return pending
 

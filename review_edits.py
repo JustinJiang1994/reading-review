@@ -45,3 +45,28 @@ def enrich(books):
         book["deepReview"] = {field: entry[field] for field in ("question", "thesis", "limit", "application")}
         book["deepReview"]["points"] = [{"name": name, "text": text, "refs": sources[name]}
                                         for name, text in entry["points"].items()]
+
+    # Some editorial keys include the verified popular sources added above.
+    apply_corrections(books)
+
+
+def review_key(book, section):
+    """Invalidate an editorial correction when the summary or its evidence changes."""
+    inputs = [section["title"], section["chapterSynthesis"]]
+    for ref in section["synthesisSources"]:
+        src = book["sections"][ref["chapter"]]
+        idx = ref["index"]
+        quote = (src["popularHighlights"][idx]["text"] if ref["kind"] == "popular"
+                 else (src["highlights"] + src.get("syncedHighlights", []))[idx])
+        inputs.append([src["title"], ref["kind"], quote])
+    return hashlib.sha256(json.dumps(inputs, ensure_ascii=False).encode()).hexdigest()
+
+
+def apply_corrections(books):
+    edits = json.loads(Path(__file__).with_name("chapter-edits.json").read_text(encoding="utf-8"))
+    for book in books:
+        for i, section in enumerate(book["sections"]):
+            change = edits.get(book["id"], {}).get(str(i))
+            if (change and section.get("synthesisSources") and section.get("chapterSynthesis")
+                    and not section.get("needsReview") and change["key"] == review_key(book, section)):
+                section["chapterSynthesis"] = change["text"]

@@ -24,19 +24,10 @@ function reviewOrder(book) {
     if(candidates.length===1 && s.synthesisSources?.some(r=>r.chapter===candidates[0]))
       parents.set(i,candidates[0]);
   }
-  // Reviewed one-to-one matches between numbered notes and titled lessons.
-  if(book.id==='note-60') {
-    const titles=['第一课 富人不为钱工作','第二课 为什么要教授财务知识','第三课 关注自己的事业',
-      '第四课 税收的历史和公司的力量','第五课 富人的投资','第六课 学会不为钱工作',
-      '克服困难','开始行动','还想要更多吗？这里有一些要做的事情'];
-    titles.forEach((title,n)=>{
-      const a=ss.findIndex(s=>s.title==='第'+'一二三四五六七八九'[n]+'章');
-      const b=ss.findIndex(s=>s.title===title);
-      if(a<0 || b<0 || !ss[b].synthesisSources?.some(r=>r.chapter===a && r.kind==='highlight'))return;
-      parents.set(b,a);
-      peers.set(a,b);
-      peers.set(b,a);
-    });
+  for(const [a,b] of reviewPairs(book)){
+    parents.set(b,a);
+    peers.set(a,b);
+    peers.set(b,a);
   }
   const list=[], seen=new Set();
   function append(i) {
@@ -66,15 +57,23 @@ function reviewOrder(book) {
 function orderSections(book) {
   return reviewOrder(book).list;
 }
+function readingOrder(book) {
+  return orderSections(book).filter(i=>!secondary(book,i));
+}
+function primarySection(book,i) {
+  const row=book.sections[i]?.aliasOf??i;
+  return secondary(book,row)?reviewOrder(book).peers.get(row):row;
+}
+const tocLink=i=>'<a href="'+bookHash('chapter/'+i)+'">'+escape(entryTitle(activeBook,i))+'</a>';
 function tocEntry(i) {
   const sub=reviewOrder(activeBook).parents.has(i);
-  return sub?'<div class="subchapter">'+chapterLink(i)+'</div>':chapterLink(i);
+  return sub?'<div class="subchapter">'+tocLink(i)+'</div>':tocLink(i);
 }
 function chapterNav(book, i) {
-  const list=orderSections(book), at=list.indexOf(book.sections[i].aliasOf??i);
+  const list=readingOrder(book), at=list.indexOf(primarySection(book,i));
   return '<nav class="jump" aria-label="切換章節">'+
-    (at>0?chapterLink(list[at-1]):'')+jumpTo('content','回到頂部')+
-    (at+1<list.length?chapterLink(list[at+1]):'')+'</nav>';
+    (at>0?tocLink(list[at-1]):'')+jumpTo('content','回到頂部')+
+    (at+1<list.length?tocLink(list[at+1]):'')+'</nav>';
 }
 function sectionRows(book,i,kind) {
   const s=book.sections[i], hot=kind==='popular';
@@ -107,6 +106,7 @@ function sourceColumn(book,i,kind,rows,opposite,sort) {
   if (!rows.length) return '';
   const hot=kind==='popular';
   const title=hot?'熱門劃線':'我的劃線';
+  const cited=new Set((book.sections[i].synthesisSources||[]).map(r=>sourceHash(r,book)));
   const countOf=r=>book.sections[r.chapter].popularHighlights[r.index].count;
   const order=hot && sort==='heat'?rows.slice().sort((a,b)=>(countOf(b)??-1)-(countOf(a)??-1)):rows;
   const options=hot && rows.length>1?'<div class="sort" aria-label="熱門劃線排序">'+
@@ -121,7 +121,8 @@ function sourceColumn(book,i,kind,rows,opposite,sort) {
       const count=hot && Number.isInteger(countOf(r))?countOf(r).toLocaleString('zh-Hant')+' 人劃線':'';
       return '<div class="passage">'+(own || order[n-1]?.chapter===r.chapter?'':'<a class="origin" href="'+hash+'">來自 '+escape(chapterTitle(book.sections[r.chapter]))+' ↗</a>')+
         '<blockquote id="'+id+'" tabindex="-1" lang="zh-Hans">'+escape(text)+'</blockquote><div class="line-meta">'+
-        (shared?'<span class="match">同句劃線</span>':'')+'<span>'+count+'</span>'+starButton(hash)+'</div></div>';
+        (cited.has(hash)?'<span class="match">摘要引用</span>':'')+
+        (shared?'<span class="match">'+(hot?'我也劃過':'也在熱門榜')+'</span>':'')+'<span>'+count+'</span>'+starButton(hash)+'</div></div>';
     }).join('')+'</article>';
 }
 function columns(book,i,sort='original') {
@@ -134,13 +135,16 @@ function chapterReview(chapter,index) {
   const mine=sectionRows(activeBook,index,'highlight'),hot=sectionRows(activeBook,index,'popular');
   const linked=[...mine,...hot].filter(r=>r.chapter!==index);
   const summary=chapter.chapterSynthesis;
+  const alternate=reviewOrder(activeBook).peers.get(index);
   const related=[...new Set(linked.map(r=>r.chapter))];
   const jumps= '<nav class="within" aria-label="本節定位">'+jumpTo('content','摘要')+
     (hot.length?jumpTo('col-popular','熱門 '+hot.length):'')+(mine.length?jumpTo('col-highlight','我的 '+mine.length):'')+
-    '<a href="'+escape(switchTarget?.hash || bookHash('chapters'))+'">目錄</a></nav>';
+    (returnTo?'<a data-back href="'+escape(returnTo.from)+'">‹ 返回'+returnTo.label+'</a>':
+      '<a href="'+bookHash('chapters')+'">目錄</a>')+'</nav>';
   return '<h2>'+escape(chapterTitle(chapter))+'</h2>'+jumps+
     '<article class="chapter-summary"><h3>'+(summary?'章節摘要':'章節重點節錄')+'</h3>'+
-    (chapter.needsReview?'<p class="scope">本節有新增劃線，以下保留上次整理的摘要，待補充。</p>':'')+
+    (alternate!=null?'<p class="meta">同章另一份整理 · '+chapterLink(alternate)+'</p>':'')+
+    (chapter.needsReview?'<p class="scope">本節或關聯來源已有變動，以下保留前次摘要，待核對。</p>':'')+
     (summary?'<p>'+escape(summary)+'</p>':reviewPoints(chapter.highlightReview))+
     '<div class="tags sources"><span class="meta">對照原文</span>'+refs.map(r=>{
       const label=r.kind==='popular'?'熱門':'我的';
@@ -177,8 +181,9 @@ function quickReview(book) {
     escape(title)+'</h1><p>'+authorLinks(book)+'</p><div class="metrics">'+statLine(book)+'</div></div></section>'+
     '<section class="recap"><h3>快速回顧</h3><p>'+escape(intro)+'</p>'+
     '<div class="tags">'+ideas.map((_,i)=>conceptLink(i)).join('')+'</div>'+
-    '<div class="actions">'+(review?'<a class="button primary" href="'+bookHash('five')+'">五分鐘複習</a>':'')+
-    '<a class="button" href="'+bookHash('chapters')+'">逐章複習</a>'+
+    (review?studyNav(book):'<div class="tags"><a href="'+bookHash('personal')+'">我的重點</a><a href="'+bookHash('chapters')+'">逐章複習</a></div>')+
+    '<div class="actions">'+
+    (site.outlines?.starts?.[book.id]!=null?'<a class="button" href="'+bookHash('chapter/'+site.outlines.starts[book.id])+'">直達正文</a>':'')+
     (review?jumpTo('full-review','深度摘要'):'')+(popular?jumpTo('top-lines','熱門精選'):'')+'</div></section>'+
     '<a class="diff-link" href="'+bookHash('compare')+'"><strong>我與其他讀者</strong><span>'+compareLines(book).both.length+' 則共同劃線 · 比較差異 →</span></a>'+
     (highlight?'<section class="personal"><h3>我的劃線涉及的觀點</h3><div class="tags">'+highlight+'</div></section>':'')+
