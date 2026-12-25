@@ -8,7 +8,8 @@ import re
 import subprocess
 
 from review_edits import enrich
-from library import ROOT, load_books, load_topics
+from contrasts import review_topics
+from library import ROOT, load_books
 
 
 def render(data, output):
@@ -20,6 +21,7 @@ def render(data, output):
         "/* RECALL */": (ROOT / "recall.js").read_text(encoding="utf-8").rstrip(),
         "/* FOCUS */": (ROOT / "focus.js").read_text(encoding="utf-8").rstrip(),
         "/* REVIEW */": (ROOT / "review.js").read_text(encoding="utf-8").rstrip(),
+        "/* CONTRASTS */": (ROOT / "contrasts.js").read_text(encoding="utf-8").rstrip(),
         "/* APP */": (ROOT / "app.js").read_text(encoding="utf-8").rstrip(),
     }
     template = (ROOT / "template.html").read_text(encoding="utf-8")
@@ -131,7 +133,7 @@ def practice(books):
 
 def build(books, output=ROOT / "index.html"):
     enrich(books)
-    render({"books": books, "guides": guides(books), "minutes": minutes(books), "practice": practice(books), "outlines": outlines(books), "crossBookTopics": load_topics(books)}, output)
+    render({"books": books, "guides": guides(books), "minutes": minutes(books), "practice": practice(books), "outlines": outlines(books), "crossBookTopics": review_topics(books)}, output)
 
 
 def part_name(raw):
@@ -168,7 +170,7 @@ def snapshot_books(source):
 
 def build_web(books, output):
     enrich(books)
-    topics = load_topics(books)
+    topics = review_topics(books, strict=True)
     extras = json.loads(subprocess.check_output(
         ["node", ROOT / "web_index.cjs"], input=json.dumps(books, ensure_ascii=False).encode()))
     root = output.parent
@@ -194,7 +196,7 @@ def build_web(books, output):
             section = by_id[ref["book"]]["sections"][ref["chapter"]]
             excerpts.append([section["title"], section["highlights"][ref["highlight"]]])
         # Keep only the shelf, daily prompt and graph data in the entry page.
-        details = {k: topic.pop(k) for k in ("content", "comparison", "action", "followUp") if k in topic}
+        details = {k: topic.pop(k) for k in ("content", "comparison", "action", "followUp", "cases") if k in topic}
         topic["contrast"] = details.get("comparison", {}).get("contrast")
         topic["excerptAsset"] = store_part(root, {"details": details, "rows": excerpts})
     render({"books": catalog, "guides": guides(books, root), "minuteAsset": store_part(root, minutes(books)), "outlineAsset": store_part(root, outlines(books)), "crossBookTopics": topics,

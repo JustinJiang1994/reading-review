@@ -11,7 +11,7 @@ function persist() {
   try { localStorage.setItem(stateKey, JSON.stringify(journal)); }
   catch { temporary = true; }
 }
-const chapterKey = (b,i) => b.id + '/' + i + '/' + fingerprint(chapterTitle(b.sections[i]));
+const chapterKey = (b,i,heading=b.sections[i]) => b.id + '/' + i + '/' + fingerprint(chapterTitle(heading));
 const ownLines = s => s.highlights.concat(s.syncedHighlights || []);
 const snippet = t => Array.from(t).length > 165 ? Array.from(t).slice(0,165).join('') + '…' : t;
 function resolveItem(hash) {

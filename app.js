@@ -258,7 +258,7 @@ function graphView(kind, id) {
 }
 
 function renderTopics() {
-  return '<h2>跨書主題</h2>'+guideLinks()+'<h3>知識點索引</h3><div class="tags">' + forecastLink + '<a href="#graph">知識關聯圖譜</a><a href="#authors">作者觀點</a></div><div class="section-heading grid">' + crossBookTopics.map(topic =>
+  return '<h2>跨書主題</h2>'+contrastIndex()+guideLinks()+'<h3>知識點索引</h3><div class="tags">' + forecastLink + '<a href="#graph">知識關聯圖譜</a><a href="#authors">作者觀點</a></div><div class="section-heading grid">' + crossBookTopics.map(topic =>
     '<article><h3><a href="#topic/' + topic.id + '">' + escape(topic.title) +
     '</a></h3><p>' + escape(topic.summary) + '</p><p class="meta">' +
     new Set(topic.sources.map(source => source.book)).size + ' 本書 · ' + topic.relations.length + ' 個關聯</p></article>').join('') + '</div>';
@@ -289,7 +289,7 @@ function renderTopic(topic) {
       '</blockquote><p><a href="' + hash + '">查看原始劃線 · ' + escape(section?.title ?? cached.title) + '</a></p></article>';
   }).join('');
   return '<p><a href="#topics">返回知識點索引</a></p><h2>' + escape(topic.title) +
-    '</h2><p><a href="#graph/topic/' + topic.id + '">探索關聯圖譜</a></p>' + comparison(topic) + '<article><h3>摘要</h3><p>' + escape(topic.summary) +
+    '</h2><p><a href="#graph/topic/' + topic.id + '">探索關聯圖譜</a></p>' + caseLinks(null,topic) + comparison(topic) + '<article><h3>摘要</h3><p>' + escape(topic.summary) +
     '</p>' + (topic.content ? '<h3 class="section-heading">內容</h3><p>' + escape(topic.content) + '</p>' :
       '<p class="meta">對照內容載入失敗，以下保留書中原文。</p>') + '</article>' +
     topicRelations(topic) +
@@ -322,7 +322,7 @@ document.addEventListener('click',e=>{
   const route=parseHash(location.hash).parts[0];
   if(route==='chapter' || parseHash(link.hash).parts[0]!=='chapter')return;
   const like=[...content.querySelectorAll('a')].filter(a=>a.hash===link.hash);
-  const label={minute:'一分鐘',five:'五分鐘',personal:'我的重點',guide:'專題',chapters:'逐章',
+  const label={minute:'一分鐘',five:'五分鐘',personal:'我的重點',guide:'專題',contrast:'觀點對照',chapters:'逐章',
     home:'全書摘要',compare:'對照',concept:'串讀',daily:'溫故',saved:'收藏'}[route]||'上頁';
   returnTo={from:location.hash,to:link.hash,n:like.indexOf(link),y:link.getBoundingClientRect().top,label};
 });
@@ -350,7 +350,7 @@ function render() {
   if(!['chapter','chapters'].includes(route) || switchTarget?.book!==activeBook.id)switchTarget=null;
   ({sections, metadata} = activeBook);
   topics = Object.entries(activeBook.concepts || {});
-  const onTopics = ['author','authors','topics','topic','graph','forecast','guide'].includes(route);
+  const onTopics = ['author','authors','topics','topic','graph','forecast','guide','contrast'].includes(route);
   const readingTitles = new Map([['saved','我的複習'],['daily','每日溫故'],['profile','個人認知畫像']]);
   const onShelf = route === 'library' || readingTitles.has(route) || onTopics;
   const author = route === 'author' ? decodeAuthor(parameter) : '';
@@ -387,6 +387,9 @@ function render() {
       break;
     case 'graph':
       body = graphView(parameter, segment);
+      break;
+    case 'contrast':
+      body=contrastView(crossBookTopicsById.get(parameter),segment,quote);
       break;
     case 'guide':
       body=guideView(parameter);
@@ -575,6 +578,7 @@ async function loadRoute({book,parts:[route,param,segment]}) {
       required = dailyItems(day).map(row => row.b);
       break;
     }
+    case 'contrast':
     case 'topic': {
       const topic=crossBookTopicsById.get(param);
       if(!topic) return;
@@ -590,7 +594,10 @@ async function loadRoute({book,parts:[route,param,segment]}) {
           });
           topic.ready=true;
           return;
-        } catch { /* Keep the summary and use the canonical passages. */ }
+        } catch (error) {
+          if(route==='contrast') throw error;
+          // The overview can still use the canonical passages.
+        }
       }
       required = topic.sources.map(s => booksById.get(s.book));
       break;

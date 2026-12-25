@@ -89,6 +89,7 @@ def check(browser, width):
         ("book/note-60/five", ".five .quote-item a:not(.match)"),
         ("book/note-60/personal", "#content .quote-item a:not(.match)"),
         ("guide/uncertainty", ".guide .quote-item a:not(.match)"),
+        ("contrast/risk/safety", ".cases .quote-item .line-meta a"),
         ("book/note-60/chapters", ".entry .quote-item a:not(.match)"),
     ]):
         go(route, selector)
@@ -177,6 +178,41 @@ def check(browser, width):
     page.locator("blockquote:focus").wait_for()
     go("saved", "article .star")
     assert page.locator("article .star").count() == 1
+    assert "位置已變動" not in page.locator("main").inner_text()
+    go("topics", ".case-start")
+    assert page.locator(".case-picker optgroup option").count() == 26
+    page.locator(".case-start").click()
+    page.locator(".cases").wait_for()
+    assert page.locator(".cases blockquote").count() == 6
+    page.locator('.pairs a[href$="/ac"]').click()
+    page.wait_for_function("document.querySelectorAll('.cases blockquote').length===4")
+    assert page.url.endswith("#contrast/risk/safety/ac")
+    page.reload()
+    page.locator(".cases .pairs [aria-current][href$='/ac']").wait_for()
+    assert page.locator(".cases .case-book").count() == 2
+    before = len(parts)
+    page.locator(".case-picker").select_option("#contrast/risk/loss")
+    page.locator('a[aria-current][href$="/risk/loss"]').first.wait_for()
+    assert len(parts) == before
+    page.locator(".case-picker").select_option("#contrast/decision-making/outcome")
+    page.locator('a[aria-current][href$="/outcome"]').first.wait_for()
+    assert len(parts) == before + 1
+    page.locator('.pairs a[href$="/bc"]').click()
+    page.locator('.pairs [aria-current][href$="/bc"]').wait_for()
+    page.locator('[data-jump="evidence"]').click()
+    page.locator("#evidence:focus").wait_for()
+    quote = page.locator(".cases .quote-item").last
+    text = quote.locator("blockquote").inner_text()
+    quote.locator(".star").click()
+    quote.locator(".line-meta a").click()
+    page.locator("blockquote:focus").wait_for()
+    assert page.locator("blockquote:focus").inner_text() == text
+    page.locator('[data-back]').click()
+    page.locator(".returned a:focus").wait_for()
+    assert page.url.endswith("#contrast/decision-making/outcome/bc")
+    assert quote.locator(".star").get_attribute("aria-pressed") == "true"
+    go("saved", "article .star")
+    assert page.locator("article .star").count() == 2
     assert "位置已變動" not in page.locator("main").inner_text()
     assert not errors, errors
     context.close()

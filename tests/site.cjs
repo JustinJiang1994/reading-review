@@ -38,6 +38,7 @@ if(library.rotationAsset) {
     assert.deepEqual(JSON.parse(JSON.stringify(ctx.app.materialCounts(book))),JSON.parse(JSON.stringify(book.counts)),book.id);
   }
   for(const topic of library.crossBookTopics) {
+    assert(!topic.cases && topic.menu.length);
     const {details,rows:excerpts}=part(topic.excerptAsset);
     assert.equal(topic.contrast,details.comparison.contrast);
     Object.assign(topic,details);
@@ -329,6 +330,55 @@ for(const g of library.guides){
 console.log({combined,expanded,minuteQuotes,personal,trails});
 const forecast=route('#forecast');
 assert.equal((forecast.match(/class="quote-item"/g)||[]).length,4);
+const byBook=new Map(library.books.map(b=>[b.id,b]));
+const compared=new Set(), cited=new Set(), indexPage=route('#topics');
+let questions=0, pairCount=0;
+for(const t of library.crossBookTopics) {
+  const overview=route('#topic/'+t.id);
+  assert.equal(t.cases.length,t.menu.length);
+  for(const [i,c] of t.cases.entries()) {
+    questions++;
+    const path='#contrast/'+t.id+'/'+c.id;
+    assert(indexPage.includes('value="'+path+'"') && overview.includes('href="'+path+'"'));
+    assert.deepEqual(t.menu[i],[c.id,c.question,c.sides.map(s=>s.book)]);
+    const page=route(path);
+    assert(page.includes(ctx.app.escape(c.common)) && page.includes(ctx.app.escape(c.scene)));
+    const lines=checkQuotes(page);
+    assert.equal(lines.length,6);
+    for(const [j,side] of c.sides.entries()) {
+      compared.add(side.book);
+      const b=byBook.get(side.book);
+      assert.equal(Object.keys(b.concepts)[side.concept],side.name);
+      assert.equal(b.deepReview.points.find(p=>p.name===side.name).text,side.text);
+      assert(page.includes(ctx.app.escape(side.text)) && page.includes(ctx.app.escape(side.angle)));
+      assert(route('#book/'+side.book+'/home').includes('href="'+path+'"'));
+      for(const [k,kind] of ['highlight','popular'].entries()) {
+        const url=lines[2*j+k][2];
+        assert(url.startsWith('#book/'+side.book+'/chapter/') && url.includes('/'+kind+'/'));
+        const [ref,text,heading]=side.lines[k];
+        assert.equal(sourceHash(ref,b),url);
+        assert.equal(heading.title,b.sections[ref.chapter].title);
+        assert.equal(text,ctx.app.resolveItem(url).text);
+        assert(page.includes('data-key="'+ctx.app.resolveItem(url).key+'"'));
+        cited.add(url);
+      }
+    }
+    for(const [j,code] of ['ab','ac','bc'].entries()) {
+      pairCount++;
+      const pair=route(path+'/'+code);
+      assert(pair.includes(ctx.app.escape(c.pairs[j])));
+      assert(pair.includes('href="'+path+'"'));
+      const expected=lines.filter((_,pos)=>code.includes('abc'[Math.floor(pos/2)]));
+      assert.deepEqual(checkQuotes(pair).map(row=>row[2]),expected.map(row=>row[2]));
+      assert.equal((pair.match(/class="case-book"/g)||[]).length,2);
+    }
+  }
+}
+assert.equal(questions,26);
+assert.equal(compared.size,62);
+assert.equal(cited.size,156);
+assert(route('#contrast/invalid/nope').includes('找不到這組對照'));
+console.log({questions,pairCount,compared:compared.size,sourceLinks:cited.size});
 const authors=new Set();
 for(const t of library.crossBookTopics) {
   const view=route('#topic/'+t.id);

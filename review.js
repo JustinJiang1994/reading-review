@@ -186,6 +186,7 @@ function quickReview(book) {
     (site.outlines?.starts?.[book.id]!=null?'<a class="button" href="'+bookHash('chapter/'+site.outlines.starts[book.id])+'">直達正文</a>':'')+
     (review?jumpTo('full-review','深度摘要'):'')+(popular?jumpTo('top-lines','熱門精選'):'')+'</div></section>'+
     '<a class="diff-link" href="'+bookHash('compare')+'"><strong>我與其他讀者</strong><span>'+compareLines(book).both.length+' 則共同劃線 · 比較差異 →</span></a>'+
+    caseLinks(book)+
     (highlight?'<section class="personal"><h3>我的劃線涉及的觀點</h3><div class="tags">'+highlight+'</div></section>':'')+
     '<div id="full-review" tabindex="-1">'+(review?'<h3 class="section-heading">全書深度摘要</h3>'+deepReview(book):
       '<h3 class="section-heading">全書重點</h3>'+(book.highlightSynthesis||[]).map(t=>'<p>'+escape(t)+'</p>').join(''))+'</div>'+
