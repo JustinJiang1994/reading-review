@@ -9,7 +9,18 @@ function reviewPlan(book,limit,points,exclude=[]) {
   const key=r=>lineKey(rowText(book,r));
   const used=new Set(exclude.map(key)),chapters=new Set();
   const short=limit===5;
+  const additional=site.outlines?.additional?.[book.id]||{};
   const reserved=new Set(short?book.deepReview.points.map(p=>key(pointSources(book,p)[0])):[]);
+  const checked=Object.values(additional).map(key);
+  if(short)for(const text of checked)reserved.add(text);
+  // Avoid picking a shorter version of an existing passage as a filler.
+  // Leave primary sources, source identities and exact-match counts intact.
+  const overlaps=(s,t)=>Math.min(s.length,t.length)>=14 && (s.includes(t) || t.includes(s));
+  function repeatsExcerpt(text) {
+    for(const s of used)if(overlaps(text,s))return true;
+    for(const s of reserved)if(overlaps(text,s))return true;
+    return exclude.length && checked.some(s=>s!==text && overlaps(text,s));
+  }
   const halves={highlight:Math.floor(limit/2),popular:Math.ceil(limit/2)};
   const picked=[],evidence=new Map();
   function add(r) {
@@ -50,14 +61,58 @@ function reviewPlan(book,limit,points,exclude=[]) {
     const wider=candidates.filter(r=>eligible(r,8,short?76:165));
     return [valid,wider.filter(r=>!reserved.has(key(r))),wider,all];
   });
-  const finish=()=>({evidence,extra:picked.slice(evidence.size),picked});
+  function finish() {
+    const extra=picked.slice(evidence.size);
+    const previous=new Set(exclude.map(key));
+    const continued=new Set();
+    if(previous.size)for(const p of points) {
+      if(evidence.has(p))continue;
+      // Reposition an existing, cited supplement only. A thematic similarity
+      // or a matching sentence at a different offset is not a citation.
+      const checked=site.outlines?.continued?.[book.id]?.[p.name];
+      if(!checked)continue;
+      const hash=sourceHash(checked,book);
+      if(!p.refs.some(r=>sourceHash(r,book)===hash))continue;
+      const at=extra.findIndex(r=>sourceHash(r,book)===hash);
+      if(at<0)continue;
+      evidence.set(p,extra.splice(at,1)[0]);
+      continued.add(p);
+    }
+    if(previous.size) {
+      // Keep every established citation. Draw the new, separately checked
+      // pairs only from the remaining slots and prefer like-for-like swaps.
+      const pending=points.filter(p=>!evidence.has(p) && additional[p.name]);
+      const protectedKeys=new Set(pending.map(p=>key(additional[p.name])));
+      const pinned=new Set([...evidence.values()].map(key));
+      for(const p of pending) {
+        const ref=additional[p.name], text=key(ref);
+        if(!text || pinned.has(text) || previous.has(text))continue;
+        let i=extra.findIndex(r=>key(r)===text);
+        if(i<0) {
+          const available=r=>!protectedKeys.has(key(r));
+          i=extra.findLastIndex(r=>available(r) && r.kind===ref.kind);
+          if(i<0 && picked.filter(r=>r.kind!==ref.kind).length>1)i=extra.findLastIndex(available);
+        }
+        if(i<0)continue;
+        const old=extra.splice(i,1)[0];
+        picked[picked.indexOf(old)]=ref;
+        evidence.set(p,ref);
+        continued.add(p);
+        pinned.add(text);
+      }
+    }
+    return {evidence,extra,picked,previous,continued};
+  }
   for(let j=0;j<limit;j++) {
     const i=j%2;
     if(picked.length>=limit)return finish();
     if(halves[i?'popular':'highlight']<=0)continue;
     for(const tier of [0,1,2]) {
       const options=pools[i][tier];
-      const good=r=>!used.has(key(r)) && key(r);
+      const good=r=>{
+        const text=key(r);
+        return text && !used.has(text) && (tier===2 || !repeatsExcerpt(text));
+      };
       const next=options.find(r=>!chapters.has(r.chapter)&&good(r))||options.find(good);
       if(next){add(next);break;}
     }
@@ -74,12 +129,35 @@ function minutePoints(book) {
 function minutePlan(book) {
   return reviewPlan(book,5,minutePoints(book));
 }
-function evidenceLine(book,r) {
-  return listedQuote(book,r,(r.kind==='popular'?'熱門':'我的')+' · '+sourceTitle(book,r));
+// Only offer a shortcut when the opposite column exists at the same source
+// or in a verified one-to-one chapter pair. A topical citation is not a pair.
+function oppositeColumn(book,r) {
+  const toHot=r.kind==='highlight';
+  const hasLines=i=>i!=null && (toHot?book.sections[i].popularHighlights?.length:ownLines(book.sections[i]).length);
+  const i=hasLines(r.chapter)?r.chapter:reviewOrder(book).peers.get(r.chapter);
+  if(!hasLines(i))return '';
+  const path=bookHash('chapter/'+i+(toHot?'/hot':'/mine'),book);
+  return '<a class="opposite" href="'+path+'">'+(toHot?'同章熱門':'同章我的劃線')+'</a>';
+}
+function evidenceLine(book,r,extended=false) {
+  const label=(extended?'延伸 · ':'')+(r.kind==='popular'?'熱門':'我的')+' · '+sourceTitle(book,r);
+  return listedQuote(book,r,label,oppositeColumn(book,r));
 }
 function pointLine(book,plan,p) {
   const r=plan.evidence.get(p);
-  return r?evidenceLine(book,r):'<a class="origin" href="'+sourceHash(pointSources(book,p)[0],book)+'">核對已列原文 ↗</a>';
+  if(r)return evidenceLine(book,r,plan.continued.has(p));
+  const original=pointSources(book,p)[0];
+  const where=plan.previous.has(lineKey(rowText(book,original)))?'一分鐘速覽':'本頁前文';
+  const label=original.kind==='popular'?'熱門':'我的';
+  return '<a class="origin" title="'+escape(sourceTitle(book,original))+'" href="'+sourceHash(original,book)+
+    '">'+where+'已引 · 看'+label+'劃線原文 ↗</a>';
+}
+function originalLink(book,plan,p) {
+  if(!plan.continued.has(p))return '';
+  const ref=pointSources(book,p)[0];
+  if(!plan.previous.has(lineKey(rowText(book,ref))))return '';
+  return '<a class="revisit" href="'+sourceHash(ref,book)+'" title="'+escape(sourceTitle(book,ref))+
+    '" aria-label="'+escape(p.name)+'的速覽原句">速覽原句 ↗</a>';
 }
 function studyNav(book) {
   const pages=[['minute','一分鐘'],['five','五分鐘'],['personal','我的重點'],['chapters','逐章']];
@@ -130,7 +208,7 @@ function personalView(book) {
   }).join('');
   return nav+'<p class="lead">我在 '+sections.size+' 節留下 '+mine.length+' 則不同的劃線。</p>'+
     '<nav class="diff-tabs" aria-label="我的劃線分類"><a href="'+bookHash('compare/both')+'"><b>'+groups.both.length+
-    '</b>也在熱門榜</a><a href="'+bookHash('compare/mine')+'"><b>'+groups.mine.length+'</b>只見於我的劃線</a></nav>'+
+    '</b>也在熱門榜</a><a href="'+bookHash('compare/mine')+'"><b>'+groups.mine.length+'</b>我的其他劃線</a></nav>'+pairedLink(book)+excerptLink(book)+
     '<h3>劃線較多的章節</h3><div class="mine-map">'+top.map(([i,rs])=>
       '<a href="'+bookHash('chapter/'+i+'/mine')+'"><span>'+escape(entryTitle(book,i))+'</span><b>'+rs.length+' 則</b></a>').join('')+'</div>'+
     (cards?'<h3>我的劃線與全書觀點</h3><p class="meta">只列直接引用我劃線的觀點，點標題可連讀相關章節。</p>'+cards:'')+

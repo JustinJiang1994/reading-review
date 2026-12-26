@@ -15,6 +15,7 @@ function casePicker(compact=false) {
 }
 document.addEventListener('change',e=>{
   if(e.target.matches('.case-picker') && e.target.value) {
+    rememberLink(null,e.target.value);
     location.hash=e.target.value;
     e.target.selectedIndex=0;
   }
@@ -30,24 +31,28 @@ function contrastIndex() {
     '<nav class="tags" aria-label="按主題對照">'+groups.map(t=>'<a href="'+casePath(t,t.menu[0][0])+'">'+
       escape(t.title)+'</a>').join('')+'</nav></section>';
 }
-function caseEvidence(side) {
-  const b=booksById.get(side.book);
-  return '<section><h3>'+escape(b.metadata.displayTitle)+'</h3>'+side.lines.map(([r,text,heading])=>{
-    const hash=sourceHash(r,b), title=chapterTitle(heading);
-    const kind=r.kind==='highlight'?'我的劃線':'熱門劃線';
-    if(!b.sections)reviewCards.set(hash,{hash,text,title:b.metadata.displayTitle+' · '+title+' · '+kind,
+function crossBookQuote(b,r,text,heading,showKind) {
+  const hash=sourceHash(r,b), title=chapterTitle(heading);
+  const kind=r.kind==='highlight'?'我的劃線':'熱門劃線';
+  if(!b.sections)reviewCards.set(hash,{hash,text,title:b.metadata.displayTitle+' · '+title+' · '+kind,
       key:chapterKey(b,r.chapter,heading)+'/'+r.kind+'/'+fingerprint(text)});
-    return '<div class="quote-item"><div class="eyeline">'+kind+'</div><blockquote lang="zh-Hans">'+
+  return '<div class="quote-item">'+(showKind?'<div class="eyeline">'+kind+'</div>':'')+'<blockquote lang="zh-Hans">'+
       escape(text)+'</blockquote><div class="line-meta"><a href="'+hash+'">'+escape(title)+' ↗</a>'+
       starButton(hash)+'</div></div>';
-  }).join('')+'</section>';
+}
+function caseEvidence(side) {
+  const b=booksById.get(side.book);
+  return '<section id="lines-'+side.book+'" tabindex="-1"><h3>'+escape(b.metadata.displayTitle)+'</h3>'+side.lines.map(([r,text,heading])=>{
+    return crossBookQuote(b,r,text,heading,true);
+  }).join('')+jumpTo('side-'+side.book,'回到本書觀點 ↑')+'</section>';
 }
 function caseSide(side) {
   const b=booksById.get(side.book);
-  return '<article><a class="case-book" href="'+bookHash('minute',b)+'">'+bookCover(b,true,true)+
+  return '<article id="side-'+side.book+'" tabindex="-1"><a class="case-book" href="'+bookHash('minute',b)+'">'+bookCover(b,true,true)+
     '<div><strong>'+escape(b.metadata.displayTitle)+'</strong><div class="meta">'+escape(b.metadata.displayAuthor)+
     '</div></div></a><h3>'+escape(side.angle)+'</h3><p class="synopsis">'+escape(side.text)+
-    '</p><a class="origin" href="'+bookHash('concept/'+side.concept,b)+'">'+escape(side.name)+' · 串讀章節 ↗</a></article>';
+    '</p><div class="side-links"><a href="'+bookHash('concept/'+side.concept,b)+'">'+escape(side.name)+' · 串讀章節 ↗</a>'+
+    jumpTo('lines-'+side.book,'本書劃線 ↓')+'</div></article>';
 }
 function contrastView(topic,id,pair) {
   const c=topic?.cases?.find(row=>row.id===id);
@@ -63,12 +68,59 @@ function contrastView(topic,id,pair) {
   return '<div class="cases"><div class="headrow"><div>'+back+'　/　<a href="#topic/'+topic.id+'">'+
     escape(topic.title)+'</a></div>'+casePicker(true)+'</div><nav class="tags" aria-label="同主題對照">'+
     topic.cases.map(row=>link(casePath(topic,row.id),row.label,c===row)).join('')+'</nav>'+
-    '<h2>'+c.question.match(/[^，]+，?/g).map(phrase=>'<span>'+escape(phrase)+'</span>').join('')+'</h2><p class="lead">'+escape(c.scene)+'</p>'+
+    '<h2>'+c.question.match(/[^，]+，?/g).map(phrase=>'<span>'+escape(phrase)+'</span>').join('')+'</h2>'+
+    '<nav class="angles" aria-label="各書切入點">'+sides.map(s=>'<div><button data-jump="lines-'+s.book+'" aria-label="'+
+      escape(shortTitle(s.book))+'原文">'+escape(shortTitle(s.book))+' ↓</button>'+
+      jumpTo('side-'+s.book,s.angle)+'</div>').join('')+'</nav><p class="lead">'+escape(c.scene)+'</p>'+
     '<nav class="tags pairs" aria-label="選書對照">'+tabs+'</nav>'+
     '<div class="case-note"><strong>'+(n<0?'合讀要點':'兩書異同')+'</strong><p class="synopsis">'+
     escape(n<0?c.common:c.pairs[n])+'</p>'+jumpTo('evidence','看劃線 ↓')+'</div>'+
     '<div class="perspectives">'+sides.map(caseSide).join('')+'</div>'+
     '<div id="evidence" class="headrow" tabindex="-1"><h3>回到原文</h3>'+jumpTo('content','回到觀點 ↑')+'</div>'+
     '<div class="perspectives">'+sides.map(caseEvidence).join('')+'</div>'+
-    '<div class="jump">'+back+'<a href="#topic/'+topic.id+'">'+escape(topic.title)+' · 主題總覽 →</a></div></div>';
+    '<div class="jump">'+back+'<a href="#interests/'+topic.id+'">我的相關劃線</a><a href="#topic/'+topic.id+'">'+escape(topic.title)+' · 主題總覽 →</a></div></div>';
+}
+
+// Derive a topic from explicitly selected personal passages only. A book being
+// in the graph is not enough to classify any of its other highlights.
+function interestsView(topic) {
+  const groups=crossBookTopics.map(t=>({t,count:topicBooks(t).size})).filter(g=>g.count>1)
+    .sort((a,b)=>b.count-a.count);
+  if(!topic)return '<a href="#saved">‹ 我的複習</a><h2>我的關注點</h2>'+
+    '<p class="intro">回看不同書裡劃過的同一個問題。只統計跨書主題與觀點對照引用的個人劃線，按涉及的書數排列。</p>'+
+    '<div class="interest-grid">'+groups.map(({t,count})=>
+      '<a href="#interests/'+t.id+'"><span class="meta">'+count+' 本書</span><h3>'+escape(t.title)+'</h3>'+
+      '<p>'+escape(t.menu[0]?.[1]||t.description)+'</p></a>').join('')+'</div>';
+  const seen=new Set(), books=new Set();
+  function personal(id,[r,text,heading],name) {
+    const key=id+'/'+lineKey(text);
+    if(r.kind!=='highlight' || seen.has(key))return '';
+    seen.add(key);
+    books.add(id);
+    const b=booksById.get(id);
+    return '<article><h4><a href="'+bookHash('personal',b)+'">'+escape(b.metadata.displayTitle)+'</a>'+
+      (name?' · '+escape(name):'')+'</h4>'+crossBookQuote(b,r,text,heading,false)+'</article>';
+  }
+  const anchors=[];
+  const questions=topic.cases.map(c=>{
+    const rows=c.sides.map(s=>personal(s.book,s.lines[0],s.name)).join('');
+    if(!rows)return '';
+    anchors.push(jumpTo('interest-'+c.id,c.label));
+    return '<section id="interest-'+c.id+'" tabindex="-1"><h3>'+escape(c.question)+'</h3>'+
+      '<div class="topic-passages">'+rows+'</div><a class="more-case" href="'+casePath(topic,c.id)+'">對照這幾本書的觀點與熱門劃線 →</a></section>';
+  }).join('');
+  const others=topic.sources.map(({book:id,chapter,highlight:index})=>{
+    const b=booksById.get(id), s=b.sections?.[chapter], cached=topicExcerpts.get(id+'/'+chapter);
+    const text=s?.highlights[index]??cached.lines.get(index);
+    return personal(id,[{chapter,index,kind:'highlight'},text,s||cached.heading]);
+  }).join('');
+  return '<div class="interests"><div class="headrow"><a href="#interests">‹ 我的關注點</a>'+
+    '<select class="case-picker" aria-label="切換關注點"><option value="" disabled selected>換個主題</option>'+
+    groups.map(({t,count})=>'<option value="#interests/'+t.id+'">'+escape(t.title)+' · '+count+' 本</option>').join('')+
+    '</select></div><h2>'+escape(topic.title)+'</h2><p class="meta">'+books.size+' 本書 · '+seen.size+
+    ' 則我的劃線 · 僅列主題引用，同書同句只列一次</p>'+
+    '<nav class="tags">'+anchors.join('')+
+    (others?jumpTo('interest-extra','其他劃線'):'')+'</nav>'+questions+
+    (others?'<section id="interest-extra" tabindex="-1"><h3>同一主題的其他劃線</h3><div class="topic-passages">'+others+'</div></section>':'')+
+    '<div class="jump"><a href="#topic/'+topic.id+'">主題總覽 →</a>'+jumpTo('content','回到頂部')+'</div></div>';
 }

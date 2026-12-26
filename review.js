@@ -69,7 +69,24 @@ function tocEntry(i) {
   const sub=reviewOrder(activeBook).parents.has(i);
   return sub?'<div class="subchapter">'+tocLink(i)+'</div>':tocLink(i);
 }
-function chapterNav(book, i) {
+function hotNeighbors(book,i,picks=false) {
+  const {visible}=indexModel(book,'popular',picks);
+  let k=visible.indexOf(i);
+  if(k<0)k=visible.findIndex(j=>primarySection(book,j)===primarySection(book,i));
+  if(k<0)return null;
+  const link=(step,compact)=>{
+    const to=visible[k+step];
+    if(to==null)return '';
+    const label=step===1?'下一節熱門':'上一節熱門';
+    return '<a class="hot-step" data-hot="'+step+'" href="'+bookHash('chapter/'+to+'/hot',book)+
+      '" aria-label="'+label+' · '+escape(entryTitle(book,to))+'">'+
+      (compact?(step===1?'›':'‹'):(step===1?'下一節熱門 ›':'‹ 上一節熱門'))+'</a>';
+  };
+  return {link,number:(k+1)+' / '+visible.length};
+}
+function chapterNav(book,i,flow) {
+  if(flow)return '<nav class="jump" aria-label="連續看熱門">'+flow.link(-1,false)+
+    jumpTo('col-popular','本節熱門')+flow.link(1,false)+'</nav>';
   const list=readingOrder(book), at=list.indexOf(primarySection(book,i));
   return '<nav class="jump" aria-label="切換章節">'+
     (at>0?tocLink(list[at-1]):'')+jumpTo('content','回到頂部')+
@@ -108,10 +125,12 @@ function sourceColumn(book,i,kind,rows,opposite,sort) {
   const title=hot?'熱門劃線':'我的劃線';
   const cited=new Set((book.sections[i].synthesisSources||[]).map(r=>sourceHash(r,book)));
   const countOf=r=>book.sections[r.chapter].popularHighlights[r.index].count;
-  const order=hot && sort==='heat'?rows.slice().sort((a,b)=>(countOf(b)??-1)-(countOf(a)??-1)):rows;
-  const options=hot && rows.length>1?'<div class="sort" aria-label="熱門劃線排序">'+
+  const sortable=hot && rows.some((r,n)=>n && heat(book,r)>heat(book,rows[n-1]));
+  const order=sortable && sort==='heat'?rankHot(book,rows):rows;
+  const options=sortable?'<div class="sort" aria-label="熱門劃線排序">'+
     [['original','收錄順序'],['heat','按熱度']].map(([mode,label])=>
-      '<button data-sort="'+mode+'" aria-pressed="'+(sort===mode)+'">'+label+'</button>').join('')+'</div>':'';
+      '<button data-sort="'+mode+'" aria-pressed="'+(sort===mode)+'">'+label+'</button>').join('')+'</div>':
+    hot && rows.length>1 && rows.every(r=>heat(book,r)>=0)?'<span class="meta heat-order">已按熱度排列</span>':'';
   return '<article class="passages" id="col-'+kind+'" tabindex="-1"><div class="headrow"><h3>'+title+' · '+rows.length+
     '</h3>'+options+'</div>'+(hot && book.metadata.popularEdition?'<p class="meta">'+escape(book.metadata.popularEdition)+'</p>':'')+
     order.map((r,n)=>{
@@ -122,7 +141,8 @@ function sourceColumn(book,i,kind,rows,opposite,sort) {
       return '<div class="passage">'+(own || order[n-1]?.chapter===r.chapter?'':'<a class="origin" href="'+hash+'">來自 '+escape(chapterTitle(book.sections[r.chapter]))+' ↗</a>')+
         '<blockquote id="'+id+'" tabindex="-1" lang="zh-Hans">'+escape(text)+'</blockquote><div class="line-meta">'+
         (cited.has(hash)?'<span class="match">摘要引用</span>':'')+
-        (shared?'<span class="match">'+(hot?'我也劃過':'也在熱門榜')+'</span>':'')+'<span>'+count+'</span>'+starButton(hash)+'</div></div>';
+        (shared?'<span class="match">'+(hot?'我也劃過':'也在熱門榜')+'</span>':'')+'<span>'+count+'</span>'+
+        (hot && own?variantLinks(book,r,true):'')+starButton(hash)+'</div></div>';
     }).join('')+'</article>';
 }
 function columns(book,i,sort='original') {
@@ -130,17 +150,39 @@ function columns(book,i,sort='original') {
   const keys=rows=>new Set(rows.map(r=>lineKey(rowText(book,r))).filter(Boolean));
   return sourceColumn(book,i,'highlight',mine,keys(hot),sort)+sourceColumn(book,i,'popular',hot,keys(mine),sort);
 }
-function chapterReview(chapter,index) {
+// From a pair, toggling sources should target the two specific quotes
+// the reader just saw, even across different offsets in a verified edition.
+function pairAtSource(book,i) {
+  if(!returnTo?.from.startsWith(bookHash('chapters/paired',book)))return;
+  const first=Number(parseHash(returnTo.mark.to).parts[1]);
+  if(primarySection(book,i)===primarySection(book,first))
+    return pairedSections(book).get(primarySection(book,i));
+}
+function pairControls(book,pair) {
+  const jump=(r,label)=>{
+    const hash=sourceHash(r,book);
+    return '<a class="pair-step" href="'+hash+'"'+(currentHash()===hash?
+      ' aria-current="location" data-inline="'+r.kind+'-'+r.index+'"':'')+'>'+label+'</a>';
+  };
+  return jumpTo('content','摘要')+jump(pair.personal,'我的原句')+jump(pair.hot[0],'熱門原句');
+}
+function chapterReview(chapter,index,segment) {
   const refs=chapter.synthesisSources||chapter.highlightReview.points.map(p=>({...p,chapter:index}));
   const mine=sectionRows(activeBook,index,'highlight'),hot=sectionRows(activeBook,index,'popular');
   const linked=[...mine,...hot].filter(r=>r.chapter!==index);
   const summary=chapter.chapterSynthesis;
   const alternate=reviewOrder(activeBook).peers.get(index);
   const related=[...new Set(linked.map(r=>r.chapter))];
-  const jumps= '<nav class="within" aria-label="本節定位">'+jumpTo('content','摘要')+
-    (hot.length?jumpTo('col-popular','熱門 '+hot.length):'')+(mine.length?jumpTo('col-highlight','我的 '+mine.length):'')+
-    (returnTo?'<a data-back href="'+escape(returnTo.from)+'">‹ 返回'+returnTo.label+'</a>':
-      '<a href="'+bookHash('chapters')+'">目錄</a>')+'</nav>';
+  const pair=pairAtSource(activeBook,index);
+  const flow=!pair && ['hot','popular'].includes(segment)?hotNeighbors(activeBook,index,returnTo?.picks):null;
+  const jumps='<nav class="within" aria-label="本節定位">'+
+    (pair?pairControls(activeBook,pair):
+    (flow?'<div class="hot-pager">'+flow.link(-1,true)+
+      '<button data-jump="col-popular" title="'+escape(entryTitle(activeBook,index))+'">熱門 '+flow.number+'</button>'+
+      flow.link(1,true)+'</div>':'')+jumpTo('content','摘要')+
+    (!flow && hot.length?jumpTo('col-popular','熱門 '+hot.length):'')+(mine.length?jumpTo('col-highlight',flow?'我的':'我的 '+mine.length):''))+
+    (returnTo?'<a data-back href="'+escape(returnTo.from)+'">‹ '+returnTo.label+'</a>':
+      '<a href="'+bookHash('chapters/all/'+primarySection(activeBook,index))+'">目錄</a>')+'</nav>';
   return '<h2>'+escape(chapterTitle(chapter))+'</h2>'+jumps+
     '<article class="chapter-summary"><h3>'+(summary?'章節摘要':'章節重點節錄')+'</h3>'+
     (alternate!=null?'<p class="meta">同章另一份整理 · '+chapterLink(alternate)+'</p>':'')+
@@ -155,7 +197,7 @@ function chapterReview(chapter,index) {
     (related.length?'<p class="meta">下方含 '+linked.length+' 則關聯原文，來自 '+related.map(chapterLink).join('、')+'</p>':'')+
     (chapter.concepts.length?'<div class="tags">'+chapter.concepts.map(conceptLink).join('')+'</div>':'')+'</article>'+
     '<div class="highlight-columns">'+columns(activeBook,index)+'</div>'+
-    '<div id="next-section" tabindex="-1">'+chapterNav(activeBook,index)+'</div>';
+    '<div id="next-section" tabindex="-1">'+chapterNav(activeBook,index,flow)+'</div>';
 }
 
 function topInChapter(book,i) {
@@ -179,17 +221,18 @@ function quickReview(book) {
   const popular=book.popularBookSamples?.length;
   return '<section class="hero book-hero">'+bookCover(book)+'<div><p class="eyebrow">'+escape(book.metadata.category)+'</p><h1>'+
     escape(title)+'</h1><p>'+authorLinks(book)+'</p><div class="metrics">'+statLine(book)+'</div></div></section>'+
-    '<section class="recap"><h3>快速回顧</h3><p>'+escape(intro)+'</p>'+
-    '<div class="tags">'+ideas.map((_,i)=>conceptLink(i)).join('')+'</div>'+
     (review?studyNav(book):'<div class="tags"><a href="'+bookHash('personal')+'">我的重點</a><a href="'+bookHash('chapters')+'">逐章複習</a></div>')+
-    '<div class="actions">'+
+    '<section class="recap"><h3>全書主旨</h3><p>'+escape(intro)+'</p>'+
+    '<div class="actions">'+(review?jumpTo('full-review','深度摘要'):'')+
     (site.outlines?.starts?.[book.id]!=null?'<a class="button" href="'+bookHash('chapter/'+site.outlines.starts[book.id])+'">直達正文</a>':'')+
-    (review?jumpTo('full-review','深度摘要'):'')+(popular?jumpTo('top-lines','熱門精選'):'')+'</div></section>'+
+    (popular?jumpTo('top-lines','熱門精選'):'')+'</div></section>'+
+    pairedLink(book)+
+    '<div id="full-review" tabindex="-1">'+(review?'<h3 class="section-heading">全書深度摘要</h3>'+deepReview(book):
+      '<h3 class="section-heading">全書重點</h3>'+(book.highlightSynthesis||[]).map(t=>'<p>'+escape(t)+'</p>').join(''))+'</div>'+
+    '<h3 class="section-heading">跨章概念</h3><div class="tags">'+ideas.map((_,i)=>conceptLink(i)).join('')+'</div>'+
     '<a class="diff-link" href="'+bookHash('compare')+'"><strong>我與其他讀者</strong><span>'+compareLines(book).both.length+' 則共同劃線 · 比較差異 →</span></a>'+
     caseLinks(book)+
     (highlight?'<section class="personal"><h3>我的劃線涉及的觀點</h3><div class="tags">'+highlight+'</div></section>':'')+
-    '<div id="full-review" tabindex="-1">'+(review?'<h3 class="section-heading">全書深度摘要</h3>'+deepReview(book):
-      '<h3 class="section-heading">全書重點</h3>'+(book.highlightSynthesis||[]).map(t=>'<p>'+escape(t)+'</p>').join(''))+'</div>'+
     '<div class="actions"><a class="button primary" href="'+bookHash('chapter/'+first)+'">從首節複習</a>'+
     '<a class="button" href="'+bookHash('chapters')+'">全部章節</a><a class="button" href="#graph/book/'+book.id+'">書籍關聯</a></div>'+
     relatedTopics(book)+'<div id="top-lines" tabindex="-1">'+bookPopularSamples(book)+'</div>'+

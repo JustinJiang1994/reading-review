@@ -13,9 +13,17 @@ from library import ROOT, load_books
 
 
 def render(data, output):
+    styles = (ROOT / "styles.css").read_text(encoding="utf-8")
+    reader = (ROOT / "reader.css").read_bytes()
+    if "rotationAsset" in data:
+        path = "volumes/" + hashlib.sha256(reader).hexdigest()[:24] + ".css"
+        (output.parent / path).write_bytes(reader)
+        data["readerStyle"] = path
+    else:
+        styles += reader.decode("utf-8")
     assets = {
         "<!-- BOOK DATA -->": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"),
-        "/* STYLES */": (ROOT / "styles.css").read_text(encoding="utf-8").rstrip(),
+        "/* STYLES */": styles.rstrip(),
         "/* PASSAGES */": (ROOT / "passages.js").read_text(encoding="utf-8").rstrip(),
         "/* READING */": (ROOT / "reading.js").read_text(encoding="utf-8").rstrip(),
         "/* RECALL */": (ROOT / "recall.js").read_text(encoding="utf-8").rstrip(),
@@ -27,29 +35,93 @@ def render(data, output):
     template = (ROOT / "template.html").read_text(encoding="utf-8")
     markers = re.compile("|".join(re.escape(marker) for marker in assets))
     page = markers.sub(lambda match: assets[match[0]], template)
+    if "rotationAsset" in data:
+        # Keep the shelf self-contained. Minify only the web application code,
+        # leaving offline builds dependency-free and the JSON snapshot untouched.
+        prefix, script = page.rsplit("<script>", 1)
+        source, suffix = script.split("</script>", 1)
+        compiler = ROOT / "node_modules" / "terser" / "bin" / "terser"
+        if not compiler.is_file():
+            raise RuntimeError("Run npm ci --ignore-scripts before building the web edition.")
+        # Only receivePart is used by the data files. Keep the entry points
+        # the VM regression suite exercises against the actual release too.
+        reserved = ("receivePart,chapterReview,render,showPreview,books,escape,materialCounts,"
+                    "resolveItem,dailyItems,orderSections,secondary,ancillary,indexModel,sectionPicks,"
+                    "minutePlan,fivePlan,compareLines,sourceHash,rowText,lineKey,crossBookTopicsById,"
+                    "site,readingPool,expandRotation,profileView,excerptPairs,hotNeighbors,"
+                    "sectionRows,reviewOrder,excerptRange,digestOverlap")
+        compact = subprocess.check_output(
+            ["node", compiler, "--compress", "passes=2", "--mangle", f"toplevel,reserved=[{reserved}]"],
+            input=source.encode("utf-8")).decode("utf-8")
+        page = prefix + "<script>" + compact + "</script>" + suffix
     output.write_text(page, encoding="utf-8")
+
+
+def checked_sources(b, pointers, points=None):
+    selected = {}
+    for name, (i, kind, j, digest) in pointers.items():
+        if kind not in ("highlight", "popular") or not 0 <= i < len(b["sections"]):
+            continue
+        section = b["sections"][i]
+        lines = (section.get("popularHighlights", []) if kind == "popular"
+                 else section["highlights"] + section.get("syncedHighlights", []))
+        if not 0 <= j < len(lines):
+            continue
+        text = lines[j]["text"] if kind == "popular" else lines[j]
+        inputs = [section["title"], text]
+        # Additional pairs are editorial decisions outside the old point.refs.
+        # A changed claim or a changed source invalidates the association.
+        if points is not None:
+            if name not in points:
+                continue
+            inputs = [points[name], kind, *inputs]
+        if hashlib.sha256("\n".join(inputs).encode()).hexdigest()[:24] == digest:
+            selected[name] = dict(chapter=i, kind=kind, index=j)
+    return selected
+
+
+def checked_variants(book, records):
+    """Keep only reviewed groups whose chapter and every passage still match."""
+    result = {}
+    for chapter, groups in records.items():
+        i = int(chapter)
+        if not 0 <= i < len(book["sections"]):
+            continue
+        section = book["sections"][i]
+        rows = section.get("popularHighlights", [])
+        used = set()
+        for indices, digest in groups:
+            if len(indices) < 2 or len(set(indices)) != len(indices) or used.intersection(indices):
+                raise ValueError(f"Invalid popular variants in {book['id']} chapter {i}")
+            if not all(0 <= j < len(rows) for j in indices):
+                continue
+            parts = [section["title"], *(rows[j]["text"] for j in indices)]
+            encoded = json.dumps(parts, ensure_ascii=False, separators=(",", ":")).encode()
+            if hashlib.sha256(encoded).hexdigest()[:24] == digest:
+                result.setdefault(i, []).append(indices)
+                used.update(indices)
+    return result
 
 
 def outlines(books):
     records = json.loads((ROOT / "review-order.json").read_text(encoding="utf-8"))
     starts = json.loads((ROOT / "body-starts.json").read_text(encoding="utf-8"))
     preferred = json.loads((ROOT / "point-evidence.json").read_text(encoding="utf-8"))
-    result = {"starts": {}, "evidence": {}}
+    continued = json.loads((ROOT / "continued-evidence.json").read_text(encoding="utf-8"))
+    additional = json.loads((ROOT / "additional-evidence.json").read_text(encoding="utf-8"))
+    variants = json.loads((ROOT / "popular-variants.json").read_text(encoding="utf-8"))
+    result = {"starts": {}, "evidence": {}, "continued": {}, "additional": {}, "variants": {}}
     for b in books:
-        selected = {}
-        for name, (i, kind, j, digest) in preferred.get(b["id"], {}).items():
-            if i >= len(b["sections"]):
-                continue
-            section = b["sections"][i]
-            lines = (section.get("popularHighlights", []) if kind == "popular"
-                     else section["highlights"] + section.get("syncedHighlights", []))
-            if j >= len(lines):
-                continue
-            text = lines[j]["text"] if kind == "popular" else lines[j]
-            if hashlib.sha256((section["title"] + "\n" + text).encode()).hexdigest()[:24] == digest:
-                selected[name] = dict(chapter=i, kind=kind, index=j)
-        if selected:
-            result["evidence"][b["id"]] = selected
+        groups = checked_variants(b, variants.get(b["id"], {}))
+        if groups:
+            result["variants"][b["id"]] = groups
+        for group, records_by_book in (("evidence", preferred), ("continued", continued)):
+            selected = checked_sources(b, records_by_book.get(b["id"], {}))
+            if selected:
+                result[group][b["id"]] = selected
+        if b["id"] in additional:
+            points = {p["name"]: p["text"] for p in b.get("deepReview", {}).get("points", [])}
+            result["additional"][b["id"]] = checked_sources(b, additional[b["id"]], points)
         if b["id"] in starts:
             matches = [i for i, s in enumerate(b["sections"]) if s["title"] == starts[b["id"]]]
             if len(matches) == 1:
@@ -194,7 +266,10 @@ def build_web(books, output):
         excerpts = []
         for ref in topic["sources"]:
             section = by_id[ref["book"]]["sections"][ref["chapter"]]
-            excerpts.append([section["title"], section["highlights"][ref["highlight"]]])
+            row = [section["title"], section["highlights"][ref["highlight"]]]
+            if section.get("chapterContext") or section.get("aliasOf") is not None:
+                row.append({k: section[k] for k in ("title", "chapterContext", "aliasOf") if k in section})
+            excerpts.append(row)
         # Keep only the shelf, daily prompt and graph data in the entry page.
         details = {k: topic.pop(k) for k in ("content", "comparison", "action", "followUp", "cases") if k in topic}
         topic["contrast"] = details.get("comparison", {}).get("contrast")

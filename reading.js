@@ -2,14 +2,22 @@
 const stateKey = 'reading-review.v1';
 const emptyJournal = () => ({stars:[], visits:{}, done:{}, days:[]});
 let journal = emptyJournal(), temporary = false;
-try {
-  const stored = JSON.parse(localStorage.getItem(stateKey));
-  if (stored && Array.isArray(stored.stars) && Array.isArray(stored.days) && stored.visits && stored.done) journal = stored;
-} catch { temporary = true; }
-
+function refreshJournal() {
+  if(temporary)return;
+  try {
+    const raw=localStorage.getItem(stateKey);
+    const stored=JSON.parse(raw);
+    if(raw===null)journal=emptyJournal();
+    else if(Array.isArray(stored?.stars) && stored.stars.every(r=>typeof r?.hash==='string' && typeof r.key==='string') &&
+      Array.isArray(stored.days) && stored.visits && stored.done)journal=stored;
+    else temporary=true; // Never overwrite an unrecognized or damaged journal.
+  } catch { temporary=true; }
+}
+refreshJournal();
 function persist() {
-  try { localStorage.setItem(stateKey, JSON.stringify(journal)); }
+  try { if(!temporary)localStorage.setItem(stateKey, JSON.stringify(journal)); }
   catch { temporary = true; }
+  if(temporary)document.querySelector('#storage-notice').hidden=false;
 }
 const chapterKey = (b,i,heading=b.sections[i]) => b.id + '/' + i + '/' + fingerprint(chapterTitle(heading));
 const ownLines = s => s.highlights.concat(s.syncedHighlights || []);
@@ -37,27 +45,121 @@ function resolveItem(hash) {
   return {title:title + ' · ' + chapterTitle(s) + ' · ' + label, text,
     key:chapterKey(b,n) + (kind ? '/' + kind + '/' + fingerprint(text) : '')};
 }
-function starButton(hash, savedKey) {
+function starButton(hash, savedKey, caption) {
   const key = savedKey || resolveItem(hash)?.key;
   if (!key) return '';
   const on = journal.stars.some(item => item.key === key);
   return '<button class="star" data-star="' + escape(hash) + '" data-key="' + escape(key) +
-    '" aria-pressed="' + on + '">' + (on ? '★ 已收藏' : '☆ 收藏') + '</button>';
+    '" aria-pressed="' + on + '"' + (caption?' aria-label="收藏'+escape(caption)+'"':'') +
+    '>' + (on ? '★ 已收藏' : '☆ 收藏') + '</button>';
 }
-function savedView() {
-  return '<h2>我的複習</h2><p class="meta">收藏只保存在此瀏覽器。點選標題可回到原文。</p>' +
-    '<div class="tags"><a href="#profile">個人認知畫像</a><a href="#daily">每日溫故</a></div>' +
+const savedBook=hash=>hash.startsWith('#topic/')?'topics':hash.split('/')[1];
+const savedPage=()=>parseHash(location.hash).parts[0]==='saved';
+function savedRows(filter) {
+  const group=booksById.has(filter) || filter==='topics'?filter:'';
+  return journal.stars.filter(r=>!group || savedBook(r.hash)===group);
+}
+function savedView(filter) {
+  return '<h2>我的複習</h2><p class="meta">點標題回原文。收藏只存於此瀏覽器，換裝置前可匯出備份。</p>' +
+    '<div class="tags"><a href="#interests">我的關注點</a><a href="#profile">個人認知畫像</a><a href="#daily">每日溫故</a></div>' +
     (location.protocol === 'file:' && location.pathname?.includes('/.weread-local/') ?
       '<article class="section-heading"><h3>微信讀書增量同步</h3><p>在專案目錄執行 <code>python3 -B sync_weread.py preview</code> 更新清單。確認比對日期後再選擇匯入項目。</p>' +
       '<a href="sync-preview.html">查看本機預覽與待核對版本</a>　<a href="pending-reviews.html">待更新的章節摘要</a></article>' : '') +
-    '<h3 class="section-heading">收藏 · ' + journal.stars.length + '</h3>' +
-    (journal.stars.map(({hash,key}) => {
-      const item = typeof hash === 'string' && hash.startsWith('#') ? resolveItem(hash) : null;
-      return '<article>' + (item && item.key === key ?
-        '<h3><a href="' + escape(hash) + '">' + escape(item.title) + '</a></h3><p>' + escape(snippet(item.text)) + '</p>' :
-        '<p>原文位置已變動，請重新核對。</p>') + starButton(hash,key) + '</article>';
-    }).join('') || '<p>在書頁、章節、劃線或主題旁點選「收藏」，即可在這裡重讀。</p>');
+    '<div id="saved-list">'+savedList(filter)+'</div>';
 }
+function savedList(filter) {
+  const counts=new Map();
+  for(const {hash} of journal.stars){
+    const id=savedBook(hash);
+    counts.set(id,(counts.get(id)||0)+1);
+  }
+  const rows=savedRows(filter);
+  const picker=counts.size>1 || filter?'<select id="saved-filter" aria-label="依書籍篩選收藏">'+
+    '<option value="">全部收藏 · '+journal.stars.length+'</option>'+
+    [...books,{id:'topics',metadata:{displayTitle:'跨書主題'}}].filter(b=>counts.has(b.id)||filter===b.id).map(b=>
+      '<option value="'+escape(b.id)+'"'+(filter===b.id?' selected':'')+'>'+escape(b.metadata.displayTitle)+' · '+(counts.get(b.id)||0)+'</option>').join('')+'</select>':'';
+  return '<div class="headrow section-heading"><h3>收藏 · '+rows.length+'</h3>'+
+    '<div class="backup">'+(journal.stars.length?'<button id="export-stars">匯出全部</button>':'')+
+      '<button id="import-stars">合併備份</button><input hidden type="file" accept=".json" id="star-file"></div></div>'+
+    '<div role="status" id="star-status"></div>'+picker+
+    rows.map(({hash,key}) => {
+      const book=hash.startsWith('#book/') && parseHash(hash).book;
+      const missing=book && !book.sections;
+      const item=!missing && hash.startsWith('#') && resolveItem(hash);
+      return '<article>' + (missing?'<p>《'+escape(book.metadata.displayTitle)+'》暫時無法載入，收藏仍保留。</p><button data-retry-stars>重試</button> ':
+        item && item.key===key?'<h3><a href="'+escape(hash)+'">'+escape(item.title)+'</a></h3><p>'+escape(snippet(item.text))+'</p>':
+        '<p>原文位置已變動，請重新核對。</p>')+starButton(hash,key)+'</article>';
+    }).join('')+(rows.length?'':filter?'<p>這一類暫無收藏。<a href="#saved">查看全部收藏</a></p>':
+      '<p>在書頁、章節、劃線或主題旁點選「收藏」，即可在這裡重讀。</p>');
+}
+
+// Only local coordinates and fingerprints travel between devices. Check
+// each against this edition before merging, never replacing existing stars.
+const backupFormat='reading-review.stars.v1';
+function mergeStars(rows) {
+  refreshJournal();
+  const seen=new Set(journal.stars.map(r=>r.key));
+  const fresh=rows.filter(r=>!seen.has(r.key) && seen.add(r.key));
+  journal.stars.unshift(...fresh);
+  persist();
+  return fresh.length;
+}
+function redrawStars(message='') {
+  document.querySelector('#saved-list').innerHTML=savedList(parseHash(location.hash).parts[1]);
+  document.querySelector('#star-status').textContent=message;
+}
+document.addEventListener('change',async event=>{
+  const el=event.target;
+  if(el.id==='saved-filter')location.hash='#saved'+(el.value?'/'+el.value:'');
+  if(el.id!=='star-file' || !el.files.length)return;
+  const status=document.querySelector('#star-status');
+  const file=el.files[0];
+  el.value='';
+  status.textContent='正在核對本機書目…';
+  const open=document.querySelector('#import-stars');
+  open.disabled=true;
+  try {
+    if(file.size>8*1024*1024)throw new Error();
+    const data=JSON.parse(await file.text());
+    if(!status.isConnected)return;
+    if(data.format!==backupFormat || !Array.isArray(data.stars))throw new Error();
+    const valid=data.stars.filter(s=>typeof s?.hash==='string' && typeof s.key==='string' &&
+      /^#(?:topic\/[\w-]+|book\/[\w-]+\/(?:home|concept\/\d+|chapter\/\d+(?:\/(?:popular|highlight)\/\d+)?))$/.test(s.hash));
+    await loadSavedBooks(valid);
+    const verified=valid.filter(({hash,key})=>{
+      const {book}=parseHash(hash);
+      return (hash.startsWith('#topic/') || book?.sections) && resolveItem(hash)?.key===key;
+    }).map(({hash,key})=>({hash,key}));
+    if(!status.isConnected)return;
+    const skipped=data.stars.length-verified.length;
+    status.textContent='核對成功 '+verified.length+' 筆，無法核對 '+skipped+' 筆。保留已有收藏，跳過重複。';
+    if(verified.length) {
+      const button=document.createElement('button');
+      button.textContent='確認合併';
+      button.onclick=()=>{
+        const added=mergeStars(verified);
+        redrawStars('已新增 '+added+' 筆，重複 '+(verified.length-added)+' 筆，未匯入 '+skipped+' 筆。');
+      };
+      status.append(button);
+    }
+  } catch {status.textContent='無法讀取備份。請選擇本站匯出的 JSON 檔案。';}
+  finally {open.disabled=false;}
+});
+document.addEventListener('click',event=>{
+  const el=event.target;
+  if(el.id==='import-stars')document.querySelector('#star-file').click();
+  if(el.hasAttribute?.('data-retry-stars'))navigate();
+  if(el.id!=='export-stars')return;
+  refreshJournal();
+  const stars=journal.stars.map(({hash,key})=>({hash,key}));
+  const data=JSON.stringify({format:backupFormat,stars});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download='review-stars-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  document.querySelector('#star-status').textContent='備份含 '+stars.length+' 筆收藏位置，不含書摘。請妥善保管。';
+});
 
 let readingPool;
 function readingData() {
@@ -95,8 +197,9 @@ function profileView() {
   const lead=ranked[0];
   const pct=(n,total)=>total?(100*n/total).toFixed(1)+'%':'—';
   const topicsSeen=crossBookTopics.map(t=>({t,stars:journal.stars.filter(({hash})=>hash==='#topic/'+t.id ||
-    t.sources.some(s=>hash.startsWith('#book/'+s.book+'/'))).length})).filter(r=>r.stars).sort((a,b)=>b.stars-a.stars);
+    topicBooks(t).has(hash.split('/')[1]) && hash.startsWith('#book/')).length})).filter(r=>r.stars).sort((a,b)=>b.stars-a.stars);
   return '<h2>個人認知畫像</h2><p class="intro">依目前書架的劃線和本機收藏整理。分類反映本次收錄範圍，無法由數量推斷能力或立場。</p>' +
+    '<a class="overlap-link" href="#interests">我的關注點 · 回看不同書裡劃過的同一個問題 →</a>'+
     '<article class="thread"><h3>閱讀重心</h3><p>' + (lead ? '個人劃線最多的是「' + escape(lead.category) +
       '」，佔 ' + pct(lead.own,count) + '。同類書籍佔熱門劃線的 ' + pct(lead.hot,hot) + '。' : '尚無可統計的個人劃線。') +
     '</p><p>個人 ' + count + ' 則 · 熱門 ' + hot + ' 則 · 同書同句 ' + shared +
@@ -124,25 +227,56 @@ function readingControls(route, i) {
     }
     return starButton(bookHash('chapter/'+i));
   }
-  if (route==='home') return starButton(bookHash('home'));
+  if (route==='home') return starButton(bookHash('home'))+
+    '<a class="book-stars" href="#saved/'+escape(activeBook.id)+'">本書收藏</a>';
   if (route==='concept' || route==='topic') return starButton(location.hash);
   return '';
 }
+function updateBadges() {
+  const saved=new Set(journal.stars.map(r=>r.key));
+  for(const match of document.querySelectorAll('button[data-star]')) {
+    const on=saved.has(match.dataset.key);
+    match.setAttribute('aria-pressed',String(on));
+    match.textContent=on?'★ 已收藏':'☆ 收藏';
+  }
+}
+window.addEventListener('storage',event=>{
+  if(temporary || (event.key && event.key!==stateKey))return;
+  refreshJournal();
+  if(savedPage())navigate();
+  else updateBadges();
+});
 document.addEventListener('click', event => {
   const button = event.target.closest('button[data-star], button[data-day]');
   if (!button) return;
   const {star,key,day}=button.dataset;
+  refreshJournal();
   if (star) {
-    const exists = journal.stars.some(x=>x.key===key);
-    if (exists) journal.stars=journal.stars.filter(x=>x.key!==key);
-    else journal.stars.unshift({hash:star,key});
+    const index=journal.stars.findIndex(x=>x.key===key);
+    const remove=button.getAttribute('aria-pressed')==='true';
+    if(remove && index>=0)journal.stars.splice(index,1);
+    if(!remove && index<0)journal.stars.unshift({hash:star,key});
     persist();
-    if (location.hash==='#saved') {render();return;}
-    for (const match of document.querySelectorAll('button[data-star]')) {
-      if (match.dataset.key !== key) continue;
-      match.setAttribute('aria-pressed',String(!exists));
-      match.textContent=exists?'☆ 收藏':'★ 已收藏';
+    if (savedPage()) {
+      const y=window.scrollY;
+      redrawStars();
+      if(remove) {
+        const notice=document.querySelector('#star-status');
+        notice.className='removed';
+        notice.innerHTML='已取消收藏　<button>復原</button>';
+        const undo=notice.querySelector('button');
+        undo.focus({preventScroll:true});
+        undo.onclick=()=>{
+          refreshJournal();
+          if(!journal.stars.some(r=>r.key===key))journal.stars.splice(Math.max(0,index),0,{hash:star,key});
+          persist();
+          redrawStars('已復原收藏。');
+          window.scrollTo(0,y);
+        };
+      }
+      return;
     }
+    updateBadges();
   } else {
     const n=Number(day);
     const exists=journal.days.includes(n);
@@ -151,5 +285,4 @@ document.addEventListener('click', event => {
     button.setAttribute('aria-pressed',String(!exists));
     button.textContent=exists?'完成今日溫故':'✓ 今日已溫故 · 撤銷';
   }
-  if(temporary) document.querySelector('#storage-notice').hidden=false;
 });
